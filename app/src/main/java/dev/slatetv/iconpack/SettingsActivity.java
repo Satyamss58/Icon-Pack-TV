@@ -1,0 +1,401 @@
+package dev.slatetv.iconpack;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * Screen 4: Settings screen matching the user's exact 5-row vertical layout:
+ *   1. Log in (Google Sign-In status / configuration)
+ *   2. Backup (Export ZIP to Downloads/)
+ *   3. Restore (Pick ZIP from Downloads/ OR restore from phone via QR)
+ *   4. Update (Check GitHub Releases for newer APK)
+ *   5. Info (Version, counts, detected launchers, setup guide, license)
+ */
+public class SettingsActivity extends Activity {
+
+    private static final String RELEASES_API =
+            "https://api.github.com/repos/Satyamss58/Icon-Pack-TV/releases/latest";
+
+    private AppStore store;
+    private BackupManager backupManager;
+    private TextView loginSub;
+    private TextView backupSub;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        store = new AppStore(this);
+        backupManager = new BackupManager(this, store);
+        setContentView(buildUi());
+    }
+
+    private View buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(getColor(R.color.brand_bg));
+        root.setPadding(UiHelpers.dp(this, 44), UiHelpers.dp(this, 28),
+                UiHelpers.dp(this, 44), UiHelpers.dp(this, 24));
+
+        // Top header bar
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, UiHelpers.dp(this, 22));
+
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_back);
+        back.setBackgroundResource(R.drawable.card_bg);
+        back.setPadding(UiHelpers.dp(this, 10), UiHelpers.dp(this, 10),
+                UiHelpers.dp(this, 10), UiHelpers.dp(this, 10));
+        back.setFocusable(true);
+        back.setClickable(true);
+        back.setContentDescription("Back");
+        back.setOnClickListener(v -> finish());
+        UiHelpers.attachFocusScale(back, 1.06f);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                UiHelpers.dp(this, 44), UiHelpers.dp(this, 44));
+        blp.rightMargin = UiHelpers.dp(this, 16);
+        header.addView(back, blp);
+
+        TextView title = new TextView(this);
+        title.setText("Settings");
+        title.setTextColor(getColor(R.color.text_primary));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        header.addView(title);
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 1. Log in
+        String email = store.getGoogleEmail();
+        TextView[] loginHolder = addRow(list, "Log in",
+                email.isEmpty() ? "Google account sync (configure OAuth or save profile)" : "Profile: " + email,
+                R.drawable.ic_account, v -> showLoginDialog());
+        loginSub = loginHolder[1];
+
+        // 2. Backup
+        TextView[] backupHolder = addRow(list, "Backup",
+                backupSummary(),
+                R.drawable.ic_backup, v -> performBackup());
+        backupSub = backupHolder[1];
+
+        // 3. Restore
+        addRow(list, "Restore",
+                "Restore saved settings, custom icons & banners from Downloads or phone",
+                R.drawable.ic_restore, v -> showRestoreDialog());
+
+        // 4. Update
+        addRow(list, "Update",
+                "Check GitHub Releases for a newer version (current v" + BuildConfig.VERSION_NAME + ")",
+                R.drawable.ic_update, v -> checkForUpdates());
+
+        // 5. Info
+        addRow(list, "Info",
+                "Version, icon stats, detected TV launchers & Projectivy guide",
+                R.drawable.ic_info, v -> showInfoDialog());
+
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return root;
+    }
+
+    private TextView[] addRow(LinearLayout parent, String title, String subtitle,
+                              int iconRes, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.card_bg);
+        row.setPadding(UiHelpers.dp(this, 22), UiHelpers.dp(this, 16),
+                UiHelpers.dp(this, 22), UiHelpers.dp(this, 16));
+        row.setFocusable(true);
+        row.setClickable(true);
+        UiHelpers.attachFocusScale(row, 1.015f);
+        row.setOnClickListener(click);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                UiHelpers.dp(this, 28), UiHelpers.dp(this, 28));
+        ilp.rightMargin = UiHelpers.dp(this, 18);
+        row.addView(icon, ilp);
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(getColor(R.color.text_primary));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(tvTitle);
+
+        TextView tvSub = new TextView(this);
+        tvSub.setText(subtitle);
+        tvSub.setTextColor(getColor(R.color.text_muted));
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        tvSub.setPadding(0, UiHelpers.dp(this, 2), 0, 0);
+        textCol.addView(tvSub);
+
+        row.addView(textCol, tlp);
+
+        TextView chevron = new TextView(this);
+        chevron.setText("›");
+        chevron.setTextColor(getColor(R.color.text_muted));
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        row.addView(chevron);
+
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.bottomMargin = UiHelpers.dp(this, 12);
+        parent.addView(row, rlp);
+        return new TextView[]{tvTitle, tvSub};
+    }
+
+    private String backupSummary() {
+        return "Save ZIP to Downloads/ (" + store.getCustomAssetCount() + " custom image(s), "
+                + store.getTotalOverrideCount() + " app override(s))";
+    }
+
+    private void showLoginDialog() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(UiHelpers.dp(this, 24), UiHelpers.dp(this, 16),
+                UiHelpers.dp(this, 24), UiHelpers.dp(this, 8));
+
+        TextView note = new TextView(this);
+        note.setText("Google Sign-In OAuth is prepared for cloud backup sync in a future update.\n\n"
+                + "Right now, all backups work locally via Downloads/ or phone Wi-Fi QR.\n"
+                + "You can optionally record your account email below for your backup profile:");
+        note.setTextColor(getColor(R.color.text_muted));
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        note.setLineSpacing(UiHelpers.dp(this, 2), 1.0f);
+        body.addView(note);
+
+        EditText input = new EditText(this);
+        input.setHint("name@gmail.com");
+        input.setText(store.getGoogleEmail());
+        input.setTextColor(getColor(R.color.text_primary));
+        input.setHintTextColor(getColor(R.color.text_muted));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.topMargin = UiHelpers.dp(this, 12);
+        body.addView(input, ilp);
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Google Sign-In (Profile)")
+                .setView(body)
+                .setPositiveButton("Save Profile", (d, w) -> {
+                    String em = input.getText().toString().trim();
+                    store.setGoogleEmail(em);
+                    loginSub.setText(em.isEmpty()
+                            ? "Google account sync (configure OAuth or save profile)"
+                            : "Profile: " + em);
+                    Toast.makeText(this, em.isEmpty() ? "Profile cleared" : "Saved profile " + em,
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("Clear", (d, w) -> {
+                    store.setGoogleEmail("");
+                    loginSub.setText("Google account sync (configure OAuth or save profile)");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void performBackup() {
+        new Thread(() -> {
+            try {
+                String path = backupManager.saveBackupToDownloads();
+                runOnUiThread(() -> {
+                    backupSub.setText(backupSummary());
+                    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle("Backup Saved")
+                            .setMessage("Saved all settings, individual app overrides, and custom icons/banners to:\n\n"
+                                    + path + "\n\nCustom images: " + store.getCustomAssetCount()
+                                    + "\nApp overrides: " + store.getTotalOverrideCount())
+                            .setPositiveButton("OK", null)
+                            .setNeutralButton("Download on Phone", (d, w) ->
+                                    UploadQrDialog.show(this, store, backupManager,
+                                            AppStore.TYPE_ICON, "", "", true, null))
+                            .show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Backup failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void showRestoreDialog() {
+        List<BackupManager.BackupEntry> entries = backupManager.listBackupsInDownloads();
+        String[] options = new String[entries.size() + 1];
+        for (int i = 0; i < entries.size(); i++) {
+            BackupManager.BackupEntry e = entries.get(i);
+            long kb = Math.max(1, e.sizeBytes / 1024);
+            options[i] = e.name + "  (" + kb + " KB)";
+        }
+        options[entries.size()] = "Restore Backup ZIP from Phone (QR Code)...";
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Restore Backup")
+                .setItems(options, (d, which) -> {
+                    if (which == entries.size()) {
+                        UploadQrDialog.show(this, store, backupManager,
+                                AppStore.TYPE_ICON, "", "", true,
+                                new UploadQrDialog.Listener() {
+                                    @Override
+                                    public void onAssetUploaded(AppStore.CustomAsset asset, String targetPkg) {}
+
+                                    @Override
+                                    public void onBackupRestored(BackupManager.RestoreResult result) {
+                                        Toast.makeText(SettingsActivity.this, result.message, Toast.LENGTH_LONG).show();
+                                        backupSub.setText(backupSummary());
+                                    }
+                                });
+                    } else {
+                        BackupManager.RestoreResult res = backupManager.restoreFromEntry(entries.get(which));
+                        Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                        backupSub.setText(backupSummary());
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void checkForUpdates() {
+        Toast.makeText(this, "Checking GitHub Releases...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(RELEASES_API);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                int code = conn.getResponseCode();
+                if (code == 404) {
+                    runOnUiThread(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle("Updates")
+                            .setMessage("No GitHub releases published yet.\n\nCurrent version: v"
+                                    + BuildConfig.VERSION_NAME + "\nRepo: github.com/Satyamss58/Icon-Pack-TV")
+                            .setPositiveButton("OK", null)
+                            .show());
+                    return;
+                }
+                if (code != 200) throw new IllegalStateException("HTTP " + code);
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line);
+                }
+                JSONObject rel = new JSONObject(sb.toString());
+                String tag = rel.optString("tag_name", "v" + BuildConfig.VERSION_NAME);
+                String notes = rel.optString("body", "");
+                String htmlUrl = rel.optString("html_url", "https://github.com/Satyamss58/Icon-Pack-TV/releases");
+                String latestClean = tag.replaceFirst("^v", "");
+                boolean newer = !latestClean.equals(BuildConfig.VERSION_NAME) && isNewerVersion(latestClean, BuildConfig.VERSION_NAME);
+
+                runOnUiThread(() -> {
+                    AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle(newer ? ("Update Available: " + tag) : "Up to Date")
+                            .setMessage(newer
+                                    ? ("Current: v" + BuildConfig.VERSION_NAME + "\nLatest: " + tag
+                                        + (notes.isEmpty() ? "" : "\n\n" + notes))
+                                    : ("You're running the latest version (v" + BuildConfig.VERSION_NAME + ")."))
+                            .setPositiveButton("OK", null);
+                    if (newer) {
+                        b.setNeutralButton("Open Release", (d, w) -> {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));
+                            } catch (Exception ignored) {
+                            }
+                        });
+                    }
+                    b.show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("Update Check Failed")
+                        .setMessage("Could not reach GitHub Releases.\nCheck your TV internet connection and try again.\n\n(" + e.getMessage() + ")")
+                        .setPositiveButton("OK", null)
+                        .show());
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
+    private boolean isNewerVersion(String latest, String current) {
+        try {
+            String[] lp = latest.split("\\.");
+            String[] cp = current.split("\\.");
+            int max = Math.max(lp.length, cp.length);
+            for (int i = 0; i < max; i++) {
+                int lv = i < lp.length ? Integer.parseInt(lp[i].replaceAll("[^0-9]", "")) : 0;
+                int cv = i < cp.length ? Integer.parseInt(cp[i].replaceAll("[^0-9]", "")) : 0;
+                if (lv != cv) return lv > cv;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private void showInfoDialog() {
+        List<String> launchers = UiHelpers.detectLaunchers(this);
+        String msg = getString(R.string.app_name) + "  v" + BuildConfig.VERSION_NAME
+                + " (build " + BuildConfig.VERSION_CODE + ")\n"
+                + "Package: " + getPackageName() + "\n"
+                + "Flavor: " + getString(R.string.pack_variant) + "\n\n"
+                + "Built-in icons: " + store.getBuiltinItems().size() + "\n"
+                + "Custom uploaded: " + store.getCustomAssetCount() + "\n"
+                + "Individual app overrides: " + store.getTotalOverrideCount() + "\n\n"
+                + "Detected TV Launchers:\n"
+                + (launchers.isEmpty() ? "• None detected" : "• " + TextUtils.join("\n• ", launchers))
+                + "\n\nApply in Projectivy:\n"
+                + "Settings → Appearance → Cards → Icon Pack → " + getString(R.string.app_name)
+                + "\n\nIndividual custom images are exported to:\nDownloads/SlateTVIcons/"
+                + "\n\nSource: github.com/Satyamss58/Icon-Pack-TV\nLicense: GPL-3.0";
+
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("About Slate TV Icon Pack")
+                .setMessage(msg)
+                .setPositiveButton("Close", null);
+        if (UiHelpers.isInstalled(this, "com.spocky.projengmenu")) {
+            b.setNeutralButton("Open Projectivy", (d, w) ->
+                    UiHelpers.openPackage(this, "com.spocky.projengmenu"));
+        }
+        b.show();
+    }
+}

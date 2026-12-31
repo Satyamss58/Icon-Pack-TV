@@ -1,0 +1,460 @@
+package dev.slatetv.iconpack;
+
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Shared local persistence & catalog manager for Slate TV Icon Pack v2.0.0.
+ * Handles built-in catalog items, installed TV apps, per-app icon/banner overrides,
+ * and custom uploaded PNG assets mirrored to Downloads/SlateTVIcons/.
+ */
+public final class AppStore {
+
+    public static final String TYPE_ICON = "icon";
+    public static final String TYPE_BANNER = "banner";
+
+    private static final String PREFS = "slate_tv_prefs";
+    private static final String KEY_ICON_OVERRIDES = "icon_overrides";
+    private static final String KEY_BANNER_OVERRIDES = "banner_overrides";
+    private static final String KEY_CUSTOM_META = "custom_meta";
+    private static final String KEY_LAST_BASIC_TYPE = "last_basic_type";
+    private static final String KEY_GOOGLE_EMAIL = "google_email";
+
+    public static final class BuiltinItem {
+        public final String name;
+        public final String drawable;
+        public final String category;
+        public final String categoryLabel;
+        public final String color;
+        public final String tag;
+        public final List<String> components;
+
+        BuiltinItem(String name, String drawable, String category, String categoryLabel,
+                    String color, String tag, List<String> components) {
+            this.name = name;
+            this.drawable = drawable;
+            this.category = category;
+            this.categoryLabel = categoryLabel;
+            this.color = color;
+            this.tag = tag;
+            this.components = components;
+        }
+    }
+
+    public static final class InstalledApp {
+        public final String packageName;
+        public final String label;
+        public final Drawable icon;
+
+        InstalledApp(String packageName, String label, Drawable icon) {
+            this.packageName = packageName;
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    public static final class CustomAsset {
+        public final String id;
+        public final String type; // TYPE_ICON or TYPE_BANNER
+        public final String displayName;
+        public final long createdAt;
+
+        CustomAsset(String id, String type, String displayName, long createdAt) {
+            this.id = id;
+            this.type = type;
+            this.displayName = displayName;
+            this.createdAt = createdAt;
+        }
+    }
+
+    private final Context context;
+    private final SharedPreferences prefs;
+    private final List<BuiltinItem> builtinItems = new ArrayList<>();
+    private final Map<String, String> categories = new LinkedHashMap<>();
+
+    public AppStore(Context context) {
+        this.context = context.getApplicationContext();
+        this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        loadBuiltinCatalog();
+    }
+
+    private void loadBuiltinCatalog() {
+        categories.clear();
+        builtinItems.clear();
+        categories.put("all", "All");
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(context.getAssets().open("catalog_runtime.json"), StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line);
+            JSONObject root = new JSONObject(sb.toString());
+            JSONArray cats = root.getJSONArray("categories");
+            for (int i = 0; i < cats.length(); i++) {
+                JSONObject c = cats.getJSONObject(i);
+                categories.put(c.getString("id"), c.getString("label"));
+            }
+            JSONArray apps = root.getJSONArray("apps");
+            for (int i = 0; i < apps.length(); i++) {
+                JSONObject a = apps.getJSONObject(i);
+                JSONArray comps = a.getJSONArray("components");
+                List<String> compList = new ArrayList<>();
+                for (int j = 0; j < comps.length(); j++) compList.add(comps.getString(j));
+                builtinItems.add(new BuiltinItem(
+                        a.getString("name"),
+                        a.getString("drawable"),
+                        a.getString("category"),
+                        a.getString("category_label"),
+                        a.getString("color"),
+                        a.getString("tag"),
+                        compList
+                ));
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public List<BuiltinItem> getBuiltinItems() {
+        return builtinItems;
+    }
+
+    public Map<String, String> getCategories() {
+        return categories;
+    }
+
+    public BuiltinItem findBuiltin(String drawable) {
+        for (BuiltinItem b : builtinItems) {
+            if (b.drawable.equals(drawable)) return b;
+        }
+        return null;
+    }
+
+    public File getCustomDir(String type) {
+        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+        File dir = new File(context.getFilesDir(), "custom/" + sub);
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    public File getCustomFile(String type, String id) {
+        return new File(getCustomDir(type), sanitizeId(id) + ".png");
+    }
+
+    public static String sanitizeId(String raw) {
+        if (raw == null || raw.isEmpty()) return "custom_" + UUID.randomUUID().toString().substring(0, 8);
+        String clean = raw.toLowerCase().replaceAll("[^a-z0-9_]", "_");
+        if (clean.length() > 48) clean = clean.substring(0, 48);
+        return clean.isEmpty() ? "item" : clean;
+    }
+
+    /** Decode, fit/scale cleanly, store internally, and mirror to Downloads/SlateTVIcons/. */
+    public CustomAsset saveCustomImage(byte[] imageBytes, String type, String label, String targetPkg) {
+        Bitmap src = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
+        if (src == null) return null;
+
+        int targetW = TYPE_BANNER.equals(type) ? 640 : 512;
+        int targetH = TYPE_BANNER.equals(type) ? 360 : 512;
+        Bitmap normalized = normalizeBitmap(src, targetW, targetH, TYPE_BANNER.equals(type));
+        if (normalized != src) src.recycle();
+
+        String baseName = (label != null && !label.trim().isEmpty())
+                ? label.trim()
+                : (targetPkg != null && !targetPkg.trim().isEmpty() ? targetPkg.trim() : "Custom");
+        String id = sanitizeId(baseName) + "_" + (System.currentTimeMillis() % 100000);
+
+        File outFile = getCustomFile(type, id);
+        try (FileOutputStream fos = new FileOutputStream(outFile)) {
+            normalized.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        } catch (Exception e) {
+            normalized.recycle();
+            return null;
+        }
+
+        // Mirror to Downloads/SlateTVIcons/<icons|banners>/ for launcher pickers
+        mirrorBitmapToDownloads(normalized, type, id + ".png");
+        normalized.recycle();
+
+        CustomAsset asset = new CustomAsset(id, type, baseName, System.currentTimeMillis());
+        addCustomAssetMeta(asset);
+
+        if (targetPkg != null && !targetPkg.trim().isEmpty()) {
+            setOverride(type, targetPkg.trim(), "custom:" + id);
+        }
+        return asset;
+    }
+
+    private Bitmap normalizeBitmap(Bitmap src, int targetW, int targetH, boolean isBanner) {
+        Bitmap out = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        c.drawColor(isBanner ? Color.parseColor("#141821") : Color.TRANSPARENT);
+
+        float srcAspect = (float) src.getWidth() / Math.max(1, src.getHeight());
+        float dstAspect = (float) targetW / targetH;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        if (isBanner && Math.abs(srcAspect - dstAspect) < 0.35f) {
+            // Cover-crop cleanly for wide images
+            float scale = Math.max((float) targetW / src.getWidth(), (float) targetH / src.getHeight());
+            float dw = src.getWidth() * scale;
+            float dh = src.getHeight() * scale;
+            RectF dst = new RectF((targetW - dw) / 2f, (targetH - dh) / 2f, (targetW + dw) / 2f, (targetH + dh) / 2f);
+            c.drawBitmap(src, new Rect(0, 0, src.getWidth(), src.getHeight()), dst, p);
+        } else {
+            // Preserve full image centered with subtle padding
+            float pad = isBanner ? 20f : 12f;
+            float maxW = targetW - pad * 2f;
+            float maxH = targetH - pad * 2f;
+            float scale = Math.min(maxW / src.getWidth(), maxH / src.getHeight());
+            float dw = src.getWidth() * scale;
+            float dh = src.getHeight() * scale;
+            RectF dst = new RectF((targetW - dw) / 2f, (targetH - dh) / 2f, (targetW + dw) / 2f, (targetH + dh) / 2f);
+            c.drawBitmap(src, new Rect(0, 0, src.getWidth(), src.getHeight()), dst, p);
+        }
+        return out;
+    }
+
+    /** Export a built-in pack drawable into Downloads/SlateTVIcons/ when assigned to a specific app. */
+    public boolean exportBuiltinForApp(String type, String packageName, String drawableName) {
+        int resId = context.getResources().getIdentifier(drawableName, "drawable", context.getPackageName());
+        if (resId == 0) return false;
+        Bitmap bmp = BitmapFactory.decodeResource(context.getResources(), resId);
+        if (bmp == null) return false;
+        String fileName = sanitizeId(packageName) + "_" + drawableName + ".png";
+        boolean ok = mirrorBitmapToDownloads(bmp, type, fileName);
+        bmp.recycle();
+        return ok;
+    }
+
+    public boolean mirrorBitmapToDownloads(Bitmap bmp, String type, String fileName) {
+        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver cr = context.getContentResolver();
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                cv.put(MediaStore.Downloads.MIME_TYPE, "image/png");
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SlateTVIcons/" + sub);
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) return false;
+                try (OutputStream os = cr.openOutputStream(uri)) {
+                    if (os == null) return false;
+                    return bmp.compress(Bitmap.CompressFormat.PNG, 100, os);
+                }
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "SlateTVIcons/" + sub);
+                if (!dir.exists()) dir.mkdirs();
+                try (FileOutputStream fos = new FileOutputStream(new File(dir, fileName))) {
+                    return bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                }
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void addCustomAssetMeta(CustomAsset asset) {
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_CUSTOM_META, "[]"));
+            JSONObject obj = new JSONObject();
+            obj.put("id", asset.id);
+            obj.put("type", asset.type);
+            obj.put("name", asset.displayName);
+            obj.put("createdAt", asset.createdAt);
+            arr.put(obj);
+            prefs.edit().putString(KEY_CUSTOM_META, arr.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public List<CustomAsset> getCustomAssets(String type) {
+        List<CustomAsset> list = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_CUSTOM_META, "[]"));
+            for (int i = arr.length() - 1; i >= 0; i--) {
+                JSONObject o = arr.getJSONObject(i);
+                String t = o.optString("type", TYPE_ICON);
+                if (type == null || type.equals(t)) {
+                    String id = o.getString("id");
+                    if (getCustomFile(t, id).exists()) {
+                        list.add(new CustomAsset(id, t, o.optString("name", id), o.optLong("createdAt", 0)));
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return list;
+    }
+
+    public int getCustomAssetCount() {
+        return getCustomAssets(null).size();
+    }
+
+    public Map<String, String> getOverrides(String type) {
+        String key = TYPE_BANNER.equals(type) ? KEY_BANNER_OVERRIDES : KEY_ICON_OVERRIDES;
+        Map<String, String> map = new HashMap<>();
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(key, "{}"));
+            JSONArray names = obj.names();
+            if (names != null) {
+                for (int i = 0; i < names.length(); i++) {
+                    String k = names.getString(i);
+                    map.put(k, obj.getString(k));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return map;
+    }
+
+    public void setOverride(String type, String packageName, String value) {
+        String key = TYPE_BANNER.equals(type) ? KEY_BANNER_OVERRIDES : KEY_ICON_OVERRIDES;
+        Map<String, String> map = getOverrides(type);
+        if (value == null || value.isEmpty()) {
+            map.remove(packageName);
+        } else {
+            map.put(packageName, value);
+        }
+        prefs.edit().putString(key, new JSONObject(map).toString()).apply();
+    }
+
+    public int getTotalOverrideCount() {
+        return getOverrides(TYPE_ICON).size() + getOverrides(TYPE_BANNER).size();
+    }
+
+    public String getLastBasicType() {
+        return prefs.getString(KEY_LAST_BASIC_TYPE, BuildConfig.IS_BANNER_VARIANT ? TYPE_BANNER : TYPE_ICON);
+    }
+
+    public void setLastBasicType(String type) {
+        prefs.edit().putString(KEY_LAST_BASIC_TYPE, type).apply();
+    }
+
+    public String getGoogleEmail() {
+        return prefs.getString(KEY_GOOGLE_EMAIL, "");
+    }
+
+    public void setGoogleEmail(String email) {
+        prefs.edit().putString(KEY_GOOGLE_EMAIL, email == null ? "" : email.trim()).apply();
+    }
+
+    public Bitmap loadOverrideBitmap(String value, String type) {
+        if (value == null || value.isEmpty()) return null;
+        if (value.startsWith("builtin:")) {
+            String drw = value.substring("builtin:".length());
+            int resId = context.getResources().getIdentifier(drw, "drawable", context.getPackageName());
+            if (resId != 0) return BitmapFactory.decodeResource(context.getResources(), resId);
+        } else if (value.startsWith("custom:")) {
+            String id = value.substring("custom:".length());
+            File f = getCustomFile(type, id);
+            if (f.exists()) return BitmapFactory.decodeFile(f.getAbsolutePath());
+        }
+        return null;
+    }
+
+    public String describeOverride(String value) {
+        if (value == null || value.isEmpty()) return "Default";
+        if (value.startsWith("builtin:")) {
+            String drw = value.substring("builtin:".length());
+            BuiltinItem b = findBuiltin(drw);
+            return b != null ? b.name + " (pack)" : drw;
+        }
+        if (value.startsWith("custom:")) {
+            String id = value.substring("custom:".length());
+            for (CustomAsset a : getCustomAssets(null)) {
+                if (a.id.equals(id)) return a.displayName + " (custom)";
+            }
+            return "Custom image";
+        }
+        return value;
+    }
+
+    /** Query installed TV & standard launchable apps (excluding this app). */
+    public List<InstalledApp> getInstalledApps() {
+        PackageManager pm = context.getPackageManager();
+        Map<String, InstalledApp> unique = new HashMap<>();
+
+        String[] cats = {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER};
+        for (String cat : cats) {
+            Intent query = new Intent(Intent.ACTION_MAIN);
+            query.addCategory(cat);
+            List<ResolveInfo> resolved = pm.queryIntentActivities(query, 0);
+            for (ResolveInfo ri : resolved) {
+                String pkg = ri.activityInfo.packageName;
+                if (pkg.equals(context.getPackageName()) || unique.containsKey(pkg)) continue;
+                String label = String.valueOf(ri.loadLabel(pm));
+                Drawable icon = ri.loadIcon(pm);
+                unique.put(pkg, new InstalledApp(pkg, label, icon));
+            }
+        }
+        List<InstalledApp> list = new ArrayList<>(unique.values());
+        Collections.sort(list, Comparator.comparing(a -> a.label.toLowerCase()));
+        return list;
+    }
+
+    public JSONObject exportConfigJson() {
+        JSONObject root = new JSONObject();
+        try {
+            root.put("format", "slate-tv-backup-v2");
+            root.put("version", BuildConfig.VERSION_NAME);
+            root.put("exportedAt", System.currentTimeMillis());
+            root.put("lastBasicType", getLastBasicType());
+            root.put("googleEmail", getGoogleEmail());
+            root.put("iconOverrides", new JSONObject(prefs.getString(KEY_ICON_OVERRIDES, "{}")));
+            root.put("bannerOverrides", new JSONObject(prefs.getString(KEY_BANNER_OVERRIDES, "{}")));
+            root.put("customMeta", new JSONArray(prefs.getString(KEY_CUSTOM_META, "[]")));
+        } catch (Exception ignored) {
+        }
+        return root;
+    }
+
+    public boolean importConfigJson(String json) {
+        try {
+            JSONObject root = new JSONObject(json);
+            SharedPreferences.Editor ed = prefs.edit();
+            if (root.has("lastBasicType")) ed.putString(KEY_LAST_BASIC_TYPE, root.getString("lastBasicType"));
+            if (root.has("googleEmail")) ed.putString(KEY_GOOGLE_EMAIL, root.getString("googleEmail"));
+            if (root.has("iconOverrides")) ed.putString(KEY_ICON_OVERRIDES, root.getJSONObject("iconOverrides").toString());
+            if (root.has("bannerOverrides")) ed.putString(KEY_BANNER_OVERRIDES, root.getJSONObject("bannerOverrides").toString());
+            if (root.has("customMeta")) ed.putString(KEY_CUSTOM_META, root.getJSONArray("customMeta").toString());
+            ed.apply();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}

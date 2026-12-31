@@ -7,6 +7,17 @@ A minimal, flat modern Android TV & Google TV icon pack app project built from a
 | `banners` (default) | **Slate TV Icons** | `dev.slatetv.iconpack` | `640×360` 16:9 widescreen banners (`xxxhdpi`) |
 | `square` | **Slate TV Icons (Square)** | `dev.slatetv.iconpack.square` | `512×512` 1:1 square icons |
 
+## What's New in v2.0.0
+1. **Apply Basic Pack (`ICON` / `BANNER`)** — browse all 52 icons or 16:9 banners with category filters and launcher apply instructions.
+2. **Select Icon for Individual App (`ICON` / `BANNER`)** — pick any installed TV app (e.g. YouTube) and assign any built-in pack icon/banner (e.g. Spotify), any uploaded custom image, or a new image sent from your phone. Assigned PNGs are automatically mirrored to `Downloads/SlateTVIcons/`.
+3. **Upload Specific Icon / Banner (QR + Local Wi-Fi)** — scans a locally generated QR code (pure-Java ISO 18004 encoder) or opens the TV's local Wi-Fi URL (`http://<TV-IP>:8765`) on your phone to upload PNG/JPG/WebP images directly with 4-digit PIN protection.
+4. **Settings (top-right gear icon)** —
+   - **Log in**: Google account profile hook (ready for future OAuth/Firebase cloud sync).
+   - **Backup**: Exports `slate-tv-backup-YYYYMMDD-HHmm.zip` (all settings, overrides & custom icons/banners) straight into `Downloads/`, plus phone download over QR.
+   - **Restore**: Restores backups from `Downloads/` or uploads a `.zip` directly from your phone via QR (with Zip Slip protection).
+   - **Update**: Live GitHub Releases checker against `Satyamss58/Icon-Pack-TV`.
+   - **Info**: Version, counts, detected TV launchers, setup guide, and GPLv3 license.
+
 ## Included Apps (52 icons, 84 component mappings)
 - **Global Streaming (12)**: YouTube, Netflix, Prime Video, Disney+, Max, Apple TV+, Hulu, Peacock, Paramount+, Crunchyroll, Twitch, Tubi
 - **Media & Servers (10)**: Plex, Jellyfin, Emby, Kodi, VLC, Stremio, SmartTube, Nova Video, TiviMate, Just Player

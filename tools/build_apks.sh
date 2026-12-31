@@ -57,8 +57,8 @@ package dev.slatetv.iconpack;
 public final class BuildConfig {
     public static final boolean DEBUG = true;
     public static final String APPLICATION_ID = "$PKG";
-    public static final String VERSION_NAME = "1.0.0";
-    public static final int VERSION_CODE = 1;
+    public static final String VERSION_NAME = "2.0.0";
+    public static final int VERSION_CODE = 2;
     public static final boolean IS_BANNER_VARIANT = $IS_BANNER;
 }
 EOF
@@ -69,7 +69,7 @@ EOF
   "$AAPT2" compile --dir "$WORK/res-overlay" -o "$WORK/compiled/overlay.zip"
 
   # Rewrite package attribute in manifest for aapt2 link
-  sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"1\" android:versionName=\"1.0.0\">|" \
+  sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"2\" android:versionName=\"2.0.0\">|" \
     "$ROOT/app/src/main/AndroidManifest.xml" > "$WORK/AndroidManifest.xml"
 
   # Link resources, assets, manifest, and generate R.java (in dev.slatetv.iconpack)
@@ -87,11 +87,11 @@ EOF
     "$WORK/compiled/flavor.zip" \
     "$WORK/compiled/overlay.zip"
 
-  # Compile Java sources targeting Java 17 (compatible with d8)
+  # Compile all Java sources targeting Java 17 (compatible with d8)
   javac --release 17 \
     -cp "$PLATFORM_JAR" \
     -d "$WORK/classes" \
-    "$ROOT/app/src/main/java/dev/slatetv/iconpack/MainActivity.java" \
+    $(find "$ROOT/app/src/main/java" -name '*.java') \
     "$WORK/gen/dev/slatetv/iconpack/BuildConfig.java" \
     "$WORK/gen/dev/slatetv/iconpack/R.java"
 
