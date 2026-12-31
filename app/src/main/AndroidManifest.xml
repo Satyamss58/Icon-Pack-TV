@@ -125,14 +125,22 @@
         <provider
             android:name="dev.slatetv.iconpack.SlatePackProvider"
             android:authorities="dev.slatetv.iconpack.provider"
-            android:exported="true" />
+            android:exported="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Private provider to grant the system installer read access to downloaded update APKs -->
         <provider
             android:name="dev.slatetv.iconpack.UpdateApkProvider"
             android:authorities="dev.slatetv.iconpack.updateprovider"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 
