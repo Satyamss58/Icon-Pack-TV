@@ -339,6 +339,34 @@ def get_glyph_ops(name: str) -> list[dict[str, Any]]:
             {"t": "line", "x1": 67, "y1": 32, "x2": 87, "y2": 32, "sw": 7, "stroke": "light"},
             {"t": "line", "x1": 77, "y1": 22, "x2": 77, "y2": 42, "sw": 7, "stroke": "light"},
         ],
+        "wave_pulse": [
+            {"t": "poly", "pts": [(14, 52), (29, 52), (38, 28), (52, 72), (62, 42), (71, 52), (86, 52)], "stroke": "accent", "sw": 7, "closed": False},
+        ],
+        "window_quad": [
+            {"t": "rect", "x": 18, "y": 18, "w": 28, "h": 28, "rx": 5, "fill": "accent"},
+            {"t": "rect", "x": 54, "y": 18, "w": 28, "h": 28, "rx": 5, "fill": "light"},
+            {"t": "rect", "x": 18, "y": 54, "w": 28, "h": 28, "rx": 5, "fill": "light"},
+            {"t": "rect", "x": 54, "y": 54, "w": 28, "h": 28, "rx": 5, "fill": "accent"},
+        ],
+        "monogram_m": [
+            {"t": "poly", "pts": [(18, 76), (18, 24), (50, 58), (82, 24), (82, 76)], "stroke": "accent", "sw": 8.5, "closed": False},
+            {"t": "circle", "cx": 50, "cy": 28, "r": 5, "fill": "light"},
+        ],
+        "bt_rune": [
+            {"t": "line", "x1": 48, "y1": 16, "x2": 48, "y2": 84, "sw": 6.5, "stroke": "light"},
+            {"t": "poly", "pts": [(28, 34), (70, 66), (48, 84)], "stroke": "accent", "sw": 6.5, "closed": False},
+            {"t": "poly", "pts": [(28, 66), (70, 34), (48, 16)], "stroke": "accent", "sw": 6.5, "closed": False},
+        ],
+        "fast_bolt": [
+            {"t": "poly", "pts": [(56, 16), (26, 54), (49, 54), (42, 84), (74, 44), (51, 44)], "fill": "accent"},
+        ],
+        "race_flag": [
+            {"t": "line", "x1": 24, "y1": 18, "x2": 24, "y2": 82, "sw": 6.5, "stroke": "light"},
+            {"t": "rect", "x": 30, "y": 20, "w": 24, "h": 18, "rx": 2, "fill": "accent"},
+            {"t": "rect", "x": 54, "y": 20, "w": 24, "h": 18, "rx": 2, "fill": "light"},
+            {"t": "rect", "x": 30, "y": 38, "w": 24, "h": 18, "rx": 2, "fill": "light"},
+            {"t": "rect", "x": 54, "y": 38, "w": 24, "h": 18, "rx": 2, "fill": "accent"},
+        ],
     }
     if name not in ops:
         raise KeyError(f"Unknown glyph: {name}")

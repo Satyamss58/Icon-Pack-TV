@@ -1,0 +1,167 @@
+package dev.slatetv.iconpack;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Exported background ContentProvider allowing compatible TV launchers to pull
+ * BOTH 16:9 banners and 1:1 transparent icons — plus live Settings format and
+ * per-app/QR-uploaded overrides — WITHOUT ever opening the icon pack UI.
+ *
+ * URIs:
+ *   content://dev.slatetv.iconpack.provider/state
+ *     -> Cursor with single column "json" containing full live pack metadata & overrides
+ *   content://dev.slatetv.iconpack.provider/banner/<packageName>
+ *     -> Streams 16:9 Banner PNG (override -> custom -> built-in match)
+ *   content://dev.slatetv.iconpack.provider/icon/<packageName>
+ *     -> Streams 1:1 Icon PNG (override -> custom -> built-in match)
+ */
+public class SlatePackProvider extends ContentProvider {
+
+    public static final String AUTHORITY = "dev.slatetv.iconpack.provider";
+    public static final String ACTION_PACK_UPDATED = "dev.slatetv.iconpack.ACTION_PACK_UPDATED";
+
+    public static void notifyPackUpdated(Context ctx) {
+        try {
+            Intent intent = new Intent(ACTION_PACK_UPDATED);
+            ctx.sendBroadcast(intent);
+            ctx.getContentResolver().notifyChange(Uri.parse("content://" + AUTHORITY + "/state"), null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public boolean onCreate() {
+        return true;
+    }
+
+    @Override
+    public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        Context ctx = getContext();
+        if (ctx == null) return null;
+        AppStore store = new AppStore(ctx);
+
+        List<String> segs = uri.getPathSegments();
+        if (segs.size() >= 1 && "state".equals(segs.get(0))) {
+            JSONObject root = new JSONObject();
+            try {
+                root.put("version", BuildConfig.VERSION_NAME);
+                root.put("defaultFormat", store.getDefaultFormat());
+                root.put("bannerOverrides", new JSONObject(store.getOverrides(AppStore.TYPE_BANNER)));
+                root.put("iconOverrides", new JSONObject(store.getOverrides(AppStore.TYPE_ICON)));
+                JSONArray items = new JSONArray();
+                for (AppStore.BuiltinItem b : store.getBuiltinItems()) {
+                    JSONObject o = new JSONObject();
+                    o.put("name", b.name);
+                    o.put("banner", b.drawable);
+                    o.put("icon", b.iconDrawable);
+                    o.put("category", b.category);
+                    o.put("color", b.color);
+                    o.put("components", new JSONArray(b.components));
+                    items.put(o);
+                }
+                root.put("items", items);
+            } catch (Exception ignored) {
+            }
+            MatrixCursor c = new MatrixCursor(new String[]{"json"});
+            c.addRow(new Object[]{root.toString()});
+            return c;
+        }
+        return null;
+    }
+
+    @Override
+    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        Context ctx = getContext();
+        if (ctx == null) throw new FileNotFoundException("No context");
+        List<String> segs = uri.getPathSegments();
+        if (segs.size() < 2) throw new FileNotFoundException("Expected /<banner|icon>/<packageName>");
+
+        String type = AppStore.TYPE_ICON.equals(segs.get(0)) ? AppStore.TYPE_ICON : AppStore.TYPE_BANNER;
+        String pkg = segs.get(1);
+        AppStore store = new AppStore(ctx);
+
+        // 1. Check explicit per-app override (custom or built-in)
+        Map<String, String> overrides = store.getOverrides(type);
+        String ov = overrides.get(pkg);
+        if (ov != null) {
+            if (ov.startsWith("custom:")) {
+                File f = store.getCustomFile(type, ov.substring("custom:".length()));
+                if (f.exists()) return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+            } else if (ov.startsWith("builtin:")) {
+                File cached = materializeDrawable(ctx, store.drawableNameFor(ov.substring("builtin:".length()), type));
+                if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
+            }
+        }
+
+        // 2. Fallback to built-in package match
+        for (AppStore.BuiltinItem b : store.getBuiltinItems()) {
+            for (String comp : b.components) {
+                if (comp.startsWith(pkg + "/")) {
+                    String drw = AppStore.TYPE_ICON.equals(type) ? b.iconDrawable : b.drawable;
+                    File cached = materializeDrawable(ctx, drw);
+                    if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
+                }
+            }
+        }
+        throw new FileNotFoundException("No " + type + " found for " + pkg);
+    }
+
+    private File materializeDrawable(Context ctx, String drawableName) {
+        int resId = ctx.getResources().getIdentifier(drawableName, "drawable", ctx.getPackageName());
+        if (resId == 0) return null;
+        File cacheDir = new File(ctx.getCacheDir(), "provider_png");
+        if (!cacheDir.exists()) cacheDir.mkdirs();
+        File out = new File(cacheDir, drawableName + ".png");
+        if (out.exists() && out.length() > 0) return out;
+        Bitmap bmp = BitmapFactory.decodeResource(ctx.getResources(), resId);
+        if (bmp == null) return null;
+        try (FileOutputStream fos = new FileOutputStream(out)) {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            return out;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            bmp.recycle();
+        }
+    }
+
+    @Override
+    public String getType(Uri uri) {
+        List<String> segs = uri.getPathSegments();
+        if (!segs.isEmpty() && "state".equals(segs.get(0))) return "application/json";
+        return "image/png";
+    }
+
+    @Override
+    public Uri insert(Uri uri, ContentValues values) {
+        return null;
+    }
+
+    @Override
+    public int delete(Uri uri, String selection, String[] selectionArgs) {
+        return 0;
+    }
+
+    @Override
+    public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
+        return 0;
+    }
+}

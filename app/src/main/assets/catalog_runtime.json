@@ -1,0 +1,852 @@
+{
+  "pack_name": "Slate TV Icons",
+  "version": "3.0.0",
+  "default_format": "banner",
+  "categories": [
+    {
+      "id": "streaming",
+      "label": "Global Streaming"
+    },
+    {
+      "id": "media",
+      "label": "Media & Servers"
+    },
+    {
+      "id": "utilities",
+      "label": "System & Utilities"
+    },
+    {
+      "id": "gaming_music",
+      "label": "Gaming & Music"
+    },
+    {
+      "id": "indian_ott",
+      "label": "Indian OTT"
+    }
+  ],
+  "apps": [
+    {
+      "name": "YouTube",
+      "drawable": "youtube",
+      "icon_drawable": "youtube_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#EF4444",
+      "tag": "VIDEO",
+      "components": [
+        "com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity",
+        "com.google.android.youtube/com.google.android.youtube.HomeActivity"
+      ]
+    },
+    {
+      "name": "Netflix",
+      "drawable": "netflix",
+      "icon_drawable": "netflix_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#E50914",
+      "tag": "STREAMING",
+      "components": [
+        "com.netflix.ninja/com.netflix.ninja.MainActivity",
+        "com.netflix.mediaclient/com.netflix.mediaclient.ui.launch.UIWebViewActivity"
+      ]
+    },
+    {
+      "name": "Prime Video",
+      "drawable": "prime_video",
+      "icon_drawable": "prime_video_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#38BDF8",
+      "tag": "STREAMING",
+      "components": [
+        "com.amazon.amazonvideo.livingroom/com.amazon.ignition.IgnitionActivity",
+        "com.amazon.avod.thirdpartyclient/com.amazon.avod.thirdpartyclient.LauncherActivity"
+      ]
+    },
+    {
+      "name": "Disney+",
+      "drawable": "disney_plus",
+      "icon_drawable": "disney_plus_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#3B82F6",
+      "tag": "STREAMING",
+      "components": [
+        "com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity"
+      ]
+    },
+    {
+      "name": "Max",
+      "drawable": "max",
+      "icon_drawable": "max_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#6366F1",
+      "tag": "STREAMING",
+      "components": [
+        "com.wbd.stream/com.wbd.beam.BeamActivity",
+        "com.hbo.hbonow/com.hbo.hbonow.MainActivity"
+      ]
+    },
+    {
+      "name": "Apple TV+",
+      "drawable": "apple_tv",
+      "icon_drawable": "apple_tv_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#E2E8F0",
+      "tag": "STREAMING",
+      "components": [
+        "com.apple.atve.androidtv.appletv/com.apple.atve.androidtv.appletv.MainActivity",
+        "com.apple.atve.sony.appletv/com.apple.atve.sony.appletv.MainActivity"
+      ]
+    },
+    {
+      "name": "Hulu",
+      "drawable": "hulu",
+      "icon_drawable": "hulu_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#22C55E",
+      "tag": "STREAMING",
+      "components": [
+        "com.hulu.livingroomplus/com.hulu.livingroomplus.WKFactivity",
+        "com.hulu.plus/com.hulu.features.splash.SplashActivity"
+      ]
+    },
+    {
+      "name": "Peacock",
+      "drawable": "peacock",
+      "icon_drawable": "peacock_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#F59E0B",
+      "tag": "STREAMING",
+      "components": [
+        "com.peacocktv.peacockandroid/com.peacock.peacocktv.AmazonMainActivity",
+        "com.peacocktv.peacockandroid/com.peacock.peacocktv.MainActivity"
+      ]
+    },
+    {
+      "name": "Paramount+",
+      "drawable": "paramount_plus",
+      "icon_drawable": "paramount_plus_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#60A5FA",
+      "tag": "STREAMING",
+      "components": [
+        "com.cbs.ott/com.cbs.ott.ui.splash.SplashActivity",
+        "com.cbs.ca/com.cbs.app.view.SplashActivity"
+      ]
+    },
+    {
+      "name": "Crunchyroll",
+      "drawable": "crunchyroll",
+      "icon_drawable": "crunchyroll_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#F97316",
+      "tag": "ANIME",
+      "components": [
+        "com.crunchyroll.crunchyroid/com.crunchyroll.crunchyroid.MainActivity",
+        "com.crunchyroll.crunchyroid/com.ellation.crunchyroll.presentation.startup.StartupActivity"
+      ]
+    },
+    {
+      "name": "Twitch",
+      "drawable": "twitch",
+      "icon_drawable": "twitch_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#A855F7",
+      "tag": "LIVE",
+      "components": [
+        "tv.twitch.android.app/tv.twitch.android.apps.TwitchActivity",
+        "com.fgl27.twitch/com.fgl27.twitch.PlayerActivity"
+      ]
+    },
+    {
+      "name": "Tubi",
+      "drawable": "tubi",
+      "icon_drawable": "tubi_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#FACC15",
+      "tag": "FREE TV",
+      "components": [
+        "com.tubitv/com.tubitv.activities.MainActivity"
+      ]
+    },
+    {
+      "name": "Xiaomi TV+",
+      "drawable": "xiaomi_tv_plus",
+      "icon_drawable": "xiaomi_tv_plus_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#FF6900",
+      "tag": "FREE TV",
+      "components": [
+        "com.xiaomi.tvplus/com.xiaomi.tvplus.MainActivity",
+        "com.xiaomi.mitv.tvplayer/com.xiaomi.mitv.tvplayer.MainActivity",
+        "com.mitv.tvhome/com.mitv.tvhome.MainActivity"
+      ]
+    },
+    {
+      "name": "Nuvio",
+      "drawable": "nuvio",
+      "icon_drawable": "nuvio_icon",
+      "category": "streaming",
+      "category_label": "Global Streaming",
+      "color": "#38BDF8",
+      "tag": "STREAMING",
+      "components": [
+        "com.nuvio.tv/com.nuvio.tv.MainActivity",
+        "com.nuvio.app/com.nuvio.app.MainActivity"
+      ]
+    },
+    {
+      "name": "Plex",
+      "drawable": "plex",
+      "icon_drawable": "plex_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#EAB308",
+      "tag": "MEDIA SERVER",
+      "components": [
+        "com.plexapp.android/com.plexapp.plex.activities.SplashActivity"
+      ]
+    },
+    {
+      "name": "Jellyfin",
+      "drawable": "jellyfin",
+      "icon_drawable": "jellyfin_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#818CF8",
+      "tag": "MEDIA SERVER",
+      "components": [
+        "org.jellyfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity",
+        "org.jellyfin.mobile/org.jellyfin.mobile.MainActivity"
+      ]
+    },
+    {
+      "name": "Emby",
+      "drawable": "emby",
+      "icon_drawable": "emby_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#4ADE80",
+      "tag": "MEDIA SERVER",
+      "components": [
+        "tv.emby.embyatv/tv.emby.embyatv.startup.StartupActivity",
+        "com.mb.android/com.mb.android.MainActivity"
+      ]
+    },
+    {
+      "name": "Kodi",
+      "drawable": "kodi",
+      "icon_drawable": "kodi_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#38BDF8",
+      "tag": "MEDIA CENTER",
+      "components": [
+        "org.xbmc.kodi/org.xbmc.kodi.Splash"
+      ]
+    },
+    {
+      "name": "VLC",
+      "drawable": "vlc",
+      "icon_drawable": "vlc_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#FB923C",
+      "tag": "PLAYER",
+      "components": [
+        "org.videolan.vlc/org.videolan.vlc.StartActivity",
+        "org.videolan.vlc/org.videolan.vlc.gui.MainActivity"
+      ]
+    },
+    {
+      "name": "Stremio",
+      "drawable": "stremio",
+      "icon_drawable": "stremio_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#A78BFA",
+      "tag": "MEDIA HUB",
+      "components": [
+        "com.stremio.one/com.stremio.tv.MainActivity",
+        "com.stremio.one/com.stremio.common.ui.SplashActivity"
+      ]
+    },
+    {
+      "name": "SmartTube",
+      "drawable": "smarttube",
+      "icon_drawable": "smarttube_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#F43F5E",
+      "tag": "VIDEO CLIENT",
+      "components": [
+        "org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity",
+        "org.smarttube.beta/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity",
+        "com.teamsmart.videomanager.tv/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
+      ]
+    },
+    {
+      "name": "TizenTube",
+      "drawable": "tizentube",
+      "icon_drawable": "tizentube_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#F97316",
+      "tag": "VIDEO CLIENT",
+      "components": [
+        "com.tizentube.cobalt/com.tizentube.cobalt.MainActivity",
+        "dev.tizentube.cobalt/dev.tizentube.cobalt.MainActivity",
+        "com.reisxd.tizentube/com.reisxd.tizentube.MainActivity"
+      ]
+    },
+    {
+      "name": "Nova Video",
+      "drawable": "nova_video",
+      "icon_drawable": "nova_video_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#2DD4BF",
+      "tag": "PLAYER",
+      "components": [
+        "org.courville.nova/com.archos.mediacenter.video.browser.MainActivity"
+      ]
+    },
+    {
+      "name": "TiviMate",
+      "drawable": "tivimate",
+      "icon_drawable": "tivimate_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#38BDF8",
+      "tag": "IPTV",
+      "components": [
+        "ar.tvplayer.tv/ar.tvplayer.tv.ui.MainActivity"
+      ]
+    },
+    {
+      "name": "Just Player",
+      "drawable": "just_player",
+      "icon_drawable": "just_player_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#94A3B8",
+      "tag": "PLAYER",
+      "components": [
+        "com.brouken.player/com.brouken.player.PlayerActivity"
+      ]
+    },
+    {
+      "name": "StudioFeel TV",
+      "drawable": "studiofeel_tv",
+      "icon_drawable": "studiofeel_tv_icon",
+      "category": "media",
+      "category_label": "Media & Servers",
+      "color": "#14B8A6",
+      "tag": "AUDIO/TV",
+      "components": [
+        "com.studiofeel.tv/com.studiofeel.tv.MainActivity"
+      ]
+    },
+    {
+      "name": "Settings",
+      "drawable": "settings",
+      "icon_drawable": "settings_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#94A3B8",
+      "tag": "SYSTEM",
+      "components": [
+        "com.android.tv.settings/com.android.tv.settings.MainSettings",
+        "com.android.settings/com.android.settings.Settings"
+      ]
+    },
+    {
+      "name": "Play Store",
+      "drawable": "play_store",
+      "icon_drawable": "play_store_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#34D399",
+      "tag": "STORE",
+      "components": [
+        "com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity",
+        "com.android.vending/com.android.vending.AssetBrowserActivity"
+      ]
+    },
+    {
+      "name": "Files",
+      "drawable": "files",
+      "icon_drawable": "files_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#60A5FA",
+      "tag": "STORAGE",
+      "components": [
+        "com.google.android.documentsui/com.android.documentsui.files.FilesActivity",
+        "com.android.documentsui/com.android.documentsui.files.FilesActivity",
+        "pl.solidexplorer2/pl.solidexplorer.SolidExplorer"
+      ]
+    },
+    {
+      "name": "Cx File Explorer",
+      "drawable": "cx_file_explorer",
+      "icon_drawable": "cx_file_explorer_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#22D3EE",
+      "tag": "STORAGE",
+      "components": [
+        "com.cxinventor.file.explorer/com.alphainventor.filemanager.activity.MainActivity"
+      ]
+    },
+    {
+      "name": "TV Browser",
+      "drawable": "tv_browser",
+      "icon_drawable": "tv_browser_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#38BDF8",
+      "tag": "WEB",
+      "components": [
+        "com.phlox.tvwebbrowser/com.phlox.tvwebbrowser.activity.main.MainActivity",
+        "com.android.chrome/com.google.android.apps.chrome.Main"
+      ]
+    },
+    {
+      "name": "BrowseHere",
+      "drawable": "browsehere",
+      "icon_drawable": "browsehere_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#60A5FA",
+      "tag": "WEB",
+      "components": [
+        "com.tcl.browser/com.tcl.browser.MainActivity",
+        "com.tcl.browser/com.tcl.browser.portal.home.activity.HomePageActivity"
+      ]
+    },
+    {
+      "name": "Cast",
+      "drawable": "cast",
+      "icon_drawable": "cast_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#60A5FA",
+      "tag": "CONNECT",
+      "components": [
+        "com.google.android.apps.mediashell/com.google.android.apps.mediashell.settings.CastSettingsActivity"
+      ]
+    },
+    {
+      "name": "Downloader",
+      "drawable": "downloader",
+      "icon_drawable": "downloader_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#F97316",
+      "tag": "UTILITY",
+      "components": [
+        "com.esaba.downloader/com.esaba.downloader.MainActivity"
+      ]
+    },
+    {
+      "name": "Universal Installer",
+      "drawable": "universal_installer",
+      "icon_drawable": "universal_installer_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#F59E0B",
+      "tag": "INSTALLER",
+      "components": [
+        "com.universal.installer/com.universal.installer.MainActivity",
+        "com.aurora.installer/com.aurora.installer.MainActivity"
+      ]
+    },
+    {
+      "name": "Windows App",
+      "drawable": "windows_app",
+      "icon_drawable": "windows_app_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#38BDF8",
+      "tag": "REMOTE PC",
+      "components": [
+        "com.microsoft.rdc.androidx/com.microsoft.rdc.ui.activities.HomeActivity",
+        "com.microsoft.rdc.androidtv/com.microsoft.rdc.ui.activities.HomeActivity"
+      ]
+    },
+    {
+      "name": "Morphe",
+      "drawable": "morphe",
+      "icon_drawable": "morphe_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#22D3EE",
+      "tag": "PATCHER",
+      "components": [
+        "app.morphe.manager/app.morphe.manager.MainActivity",
+        "app.morphe.android.tv/app.morphe.android.tv.MainActivity",
+        "app.morphe.android.youtube/com.google.android.apps.youtube.tv.activity.ShellActivity"
+      ]
+    },
+    {
+      "name": "AndroidTVBluetooth",
+      "drawable": "android_tv_bluetooth",
+      "icon_drawable": "android_tv_bluetooth_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#3B82F6",
+      "tag": "CONNECT",
+      "components": [
+        "com.android.bluetooth/com.android.bluetooth.btservice.AdapterService",
+        "com.android.tv.bluetooth/com.android.tv.bluetooth.MainActivity"
+      ]
+    },
+    {
+      "name": "Send Files",
+      "drawable": "send_files",
+      "icon_drawable": "send_files_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#2DD4BF",
+      "tag": "TRANSFER",
+      "components": [
+        "com.yablio.sendfilestotv/com.yablio.sendfilestotv.MainActivity"
+      ]
+    },
+    {
+      "name": "LocalSend",
+      "drawable": "localsend",
+      "icon_drawable": "localsend_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#14B8A6",
+      "tag": "TRANSFER",
+      "components": [
+        "org.localsend.localsend_app/org.localsend.localsend_app.MainActivity"
+      ]
+    },
+    {
+      "name": "Tailscale",
+      "drawable": "tailscale",
+      "icon_drawable": "tailscale_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#CBD5E1",
+      "tag": "NETWORK",
+      "components": [
+        "com.tailscale.ipn/com.tailscale.ipn.MainActivity"
+      ]
+    },
+    {
+      "name": "Aerial Views",
+      "drawable": "aerial_views",
+      "icon_drawable": "aerial_views_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#7DD3FC",
+      "tag": "AMBIENT",
+      "components": [
+        "com.neilturner.aerialviews/com.neilturner.aerialviews.ui.MainActivity"
+      ]
+    },
+    {
+      "name": "Live TV",
+      "drawable": "live_tv",
+      "icon_drawable": "live_tv_icon",
+      "category": "utilities",
+      "category_label": "System & Utilities",
+      "color": "#22D3EE",
+      "tag": "CHANNELS",
+      "components": [
+        "com.google.android.tv/com.android.tv.MainActivity",
+        "com.android.tv/com.android.tv.MainActivity"
+      ]
+    },
+    {
+      "name": "Spotify",
+      "drawable": "spotify",
+      "icon_drawable": "spotify_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#22C55E",
+      "tag": "MUSIC",
+      "components": [
+        "com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity",
+        "com.spotify.music/com.spotify.music.MainActivity"
+      ]
+    },
+    {
+      "name": "YT Music",
+      "drawable": "youtube_music",
+      "icon_drawable": "youtube_music_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#F43F5E",
+      "tag": "MUSIC",
+      "components": [
+        "com.google.android.youtube.tvmusic/com.google.android.apps.youtube.tvmusic.activity.MainActivity",
+        "com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity"
+      ]
+    },
+    {
+      "name": "Tidal",
+      "drawable": "tidal",
+      "icon_drawable": "tidal_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#E2E8F0",
+      "tag": "HI-FI",
+      "components": [
+        "com.aspiro.tidal/com.aspiro.wamp.LoginFragmentActivity",
+        "com.aspiro.tidal/com.aspiro.tidal.tv.MainActivity"
+      ]
+    },
+    {
+      "name": "Apple Music",
+      "drawable": "apple_music",
+      "icon_drawable": "apple_music_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#FB7185",
+      "tag": "MUSIC",
+      "components": [
+        "com.apple.android.music/com.apple.android.music.common.activities.SplashActivity"
+      ]
+    },
+    {
+      "name": "SoundCloud",
+      "drawable": "soundcloud",
+      "icon_drawable": "soundcloud_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#F97316",
+      "tag": "AUDIO",
+      "components": [
+        "com.soundcloud.android/com.soundcloud.android.main.LauncherActivity"
+      ]
+    },
+    {
+      "name": "Play Games",
+      "drawable": "play_games",
+      "icon_drawable": "play_games_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#22C55E",
+      "tag": "GAMES",
+      "components": [
+        "com.google.android.play.games/com.google.android.gms.games.ui.destination.main.MainActivity"
+      ]
+    },
+    {
+      "name": "Steam Link",
+      "drawable": "steam_link",
+      "icon_drawable": "steam_link_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#60A5FA",
+      "tag": "GAME STREAM",
+      "components": [
+        "com.valvesoftware.steamlink/com.valvesoftware.steamlink.SteamShellActivity"
+      ]
+    },
+    {
+      "name": "RetroArch",
+      "drawable": "retroarch",
+      "icon_drawable": "retroarch_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#CBD5E1",
+      "tag": "EMULATION",
+      "components": [
+        "com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture",
+        "com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture"
+      ]
+    },
+    {
+      "name": "Moonlight",
+      "drawable": "moonlight",
+      "icon_drawable": "moonlight_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#38BDF8",
+      "tag": "GAME STREAM",
+      "components": [
+        "com.limelight/com.limelight.PcView"
+      ]
+    },
+    {
+      "name": "GeForce NOW",
+      "drawable": "geforce_now",
+      "icon_drawable": "geforce_now_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#84CC16",
+      "tag": "CLOUD GAME",
+      "components": [
+        "com.nvidia.geforcenow/com.nvidia.geforcenow.MainActivity"
+      ]
+    },
+    {
+      "name": "PPSSPP",
+      "drawable": "ppsspp",
+      "icon_drawable": "ppsspp_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#7DD3FC",
+      "tag": "EMULATION",
+      "components": [
+        "org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity"
+      ]
+    },
+    {
+      "name": "Fast like a Fox",
+      "drawable": "fast_like_a_fox",
+      "icon_drawable": "fast_like_a_fox_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#FB923C",
+      "tag": "GAME",
+      "components": [
+        "com.waybefore.fastlikeafox/com.waybefore.fastlikeafox.MainActivity"
+      ]
+    },
+    {
+      "name": "BB Racing",
+      "drawable": "bb_racing",
+      "icon_drawable": "bb_racing_icon",
+      "category": "gaming_music",
+      "category_label": "Gaming & Music",
+      "color": "#38BDF8",
+      "tag": "RACING",
+      "components": [
+        "com.vectorunit.purple.googleplay/com.vectorunit.purple.googleplay.PurpleActivity",
+        "com.vectorunit.red/com.vectorunit.red.RedActivity"
+      ]
+    },
+    {
+      "name": "JioHotstar",
+      "drawable": "jiohotstar",
+      "icon_drawable": "jiohotstar_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#3B82F6",
+      "tag": "INDIAN OTT",
+      "components": [
+        "in.startv.hotstar/com.hotstar.MainActivity",
+        "in.startv.hotstar/in.startv.hotstar.rocky.splash.SplashActivity"
+      ]
+    },
+    {
+      "name": "SonyLIV",
+      "drawable": "sonyliv",
+      "icon_drawable": "sonyliv_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#A78BFA",
+      "tag": "INDIAN OTT",
+      "components": [
+        "com.sonyliv/com.sonyliv.ui.splash.SplashActivity"
+      ]
+    },
+    {
+      "name": "ZEE5",
+      "drawable": "zee5",
+      "icon_drawable": "zee5_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#C084FC",
+      "tag": "INDIAN OTT",
+      "components": [
+        "com.graymatrix.did/com.zee5.presentation.splash.SplashActivity",
+        "com.graymatrix.did/com.graymatrix.did.MainActivity"
+      ]
+    },
+    {
+      "name": "MX Player",
+      "drawable": "mx_player",
+      "icon_drawable": "mx_player_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#38BDF8",
+      "tag": "INDIAN OTT",
+      "components": [
+        "com.mxtech.videoplayer.television/com.mxtech.videoplayer.television.ui.MainActivity",
+        "com.mxtech.videoplayer.ad/com.mxtech.videoplayer.ad.ActivityWelcomeMX"
+      ]
+    },
+    {
+      "name": "Sun NXT",
+      "drawable": "sun_nxt",
+      "icon_drawable": "sun_nxt_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#FB923C",
+      "tag": "INDIAN OTT",
+      "components": [
+        "com.suntv.sunnxt/com.suntv.sunnxt.MainActivity"
+      ]
+    },
+    {
+      "name": "JioTV+",
+      "drawable": "jiotv_plus",
+      "icon_drawable": "jiotv_plus_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#F43F5E",
+      "tag": "LIVE OTT",
+      "components": [
+        "com.jio.media.jiotvplus/com.jio.media.jiotvplus.MainActivity",
+        "com.jio.media.stb.ondemand.patchwall/com.jio.media.stb.ondemand.patchwall.MainActivity"
+      ]
+    },
+    {
+      "name": "Aha",
+      "drawable": "aha",
+      "icon_drawable": "aha_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#F97316",
+      "tag": "INDIAN OTT",
+      "components": [
+        "ahaflix.tv/ahaflix.tv.MainActivity"
+      ]
+    },
+    {
+      "name": "Hoichoi",
+      "drawable": "hoichoi",
+      "icon_drawable": "hoichoi_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#EF4444",
+      "tag": "INDIAN OTT",
+      "components": [
+        "com.viewlift.hoichoi/com.viewlift.hoichoi.MainActivity"
+      ]
+    },
+    {
+      "name": "Discovery+",
+      "drawable": "discovery_plus",
+      "icon_drawable": "discovery_plus_icon",
+      "category": "indian_ott",
+      "category_label": "Indian OTT",
+      "color": "#0EA5E9",
+      "tag": "DOCS & TV",
+      "components": [
+        "com.discoveryplus.tv.android/com.discovery.plus.MainActivity",
+        "com.discovery.discoveryplus.mobile/com.discovery.discoveryplus.mobile.MainActivity"
+      ]
+    }
+  ]
+}

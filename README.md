@@ -1,69 +1,46 @@
 # Slate TV Icon Pack (Android TV / Google TV)
 
-A minimal, flat modern Android TV & Google TV icon pack app project built from a single JSON catalog. Ships **two installable APK flavors** side-by-side:
+A minimal, flat modern Android TV & Google TV icon pack shipped as **one single unified APK** (`dev.slatetv.iconpack`) — bundling **65 custom transparent icons AND 65 transparent 16:9 banners** together with zero duplicate apps.
 
-| Flavor | App Name | Application ID | Format |
-|---|---|---|---|
-| `banners` (default) | **Slate TV Icons** | `dev.slatetv.iconpack` | `640×360` 16:9 widescreen banners (`xxxhdpi`) |
-| `square` | **Slate TV Icons (Square)** | `dev.slatetv.iconpack.square` | `512×512` 1:1 square icons |
+## What's New in v3.0.0
+- **Single Unified APK (`dev.slatetv.iconpack`)**: removed the separate duplicate `.square` app! Both `16:9` Banners (`<name>.png`, `640×360`) and `1:1` Icons (`<name>_icon.png`, `512×512`) live inside one app.
+- **Clean Transparent Artwork (no boxes, no double text)**: crisp floating glyphs look clean on both Home screens **and** frosted-glass `All apps` cards.
+- **65 TV Apps** (added 13 apps spotted on real Android TVs: Xiaomi TV+, TizenTube, Nuvio, Morphe, Cx File Explorer, BrowseHere, Windows App, Play Games, StudioFeel TV, Universal Installer, Fast like a Fox, BB Racing, AndroidTVBluetooth).
+- **Zero-UI Dual-Format Launcher API**:
+  - Standard `res/xml/appfilter.xml` defaults to **16:9 Banners** for Projectivy, FLauncher, dumbtv home, Nova, and ADW.
+  - Extra static XMLs: `res/xml/appfilter_banners.xml`, `res/xml/appfilter_icons.xml`, and dual-attribute `res/xml/tv_iconpack.xml`.
+  - Exported background **`ContentProvider`**: `content://dev.slatetv.iconpack.provider/` (`/state`, `/banner/<pkg>`, `/icon/<pkg>`) + live broadcast `dev.slatetv.iconpack.ACTION_PACK_UPDATED`.
+- **Settings → Default format to pass** (**Banner** default / Icon / Both) — controls compatible smart launchers live without opening the app UI.
+- **Full v2.0.0 Suite Kept**: 3-section startup panel, individual per-app Banner/Icon swapper (mirrored to `Downloads/SlateTVIcons/`), pure-Java QR + local Wi-Fi phone uploader (`http://<TV-IP>:8765`), Google profile hook, ZIP Backup/Restore in `Downloads/`, live GitHub Releases updater, and Info screen.
 
-## What's New in v2.0.0
-1. **Apply Basic Pack (`ICON` / `BANNER`)** — browse all 52 icons or 16:9 banners with category filters and launcher apply instructions.
-2. **Select Icon for Individual App (`ICON` / `BANNER`)** — pick any installed TV app (e.g. YouTube) and assign any built-in pack icon/banner (e.g. Spotify), any uploaded custom image, or a new image sent from your phone. Assigned PNGs are automatically mirrored to `Downloads/SlateTVIcons/`.
-3. **Upload Specific Icon / Banner (QR + Local Wi-Fi)** — scans a locally generated QR code (pure-Java ISO 18004 encoder) or opens the TV's local Wi-Fi URL (`http://<TV-IP>:8765`) on your phone to upload PNG/JPG/WebP images directly with 4-digit PIN protection.
-4. **Settings (top-right gear icon)** —
-   - **Log in**: Google account profile hook (ready for future OAuth/Firebase cloud sync).
-   - **Backup**: Exports `slate-tv-backup-YYYYMMDD-HHmm.zip` (all settings, overrides & custom icons/banners) straight into `Downloads/`, plus phone download over QR.
-   - **Restore**: Restores backups from `Downloads/` or uploads a `.zip` directly from your phone via QR (with Zip Slip protection).
-   - **Update**: Live GitHub Releases checker against `Satyamss58/Icon-Pack-TV`.
-   - **Info**: Version, counts, detected TV launchers, setup guide, and GPLv3 license.
+## Smart Launcher Integration (No UI Launch Needed)
+1. **Static XML**: read `res/xml/appfilter_banners.xml`, `res/xml/appfilter_icons.xml`, or `res/xml/tv_iconpack.xml` via `createPackageContext("dev.slatetv.iconpack", 0).getResources()`.
+2. **Dynamic `ContentProvider`**:
+   - Query `content://dev.slatetv.iconpack.provider/state` for JSON (`defaultFormat`, `bannerOverrides`, `iconOverrides`, and all 65 mappings).
+   - Call `openFileDescriptor()` on `content://dev.slatetv.iconpack.provider/banner/<packageName>` or `.../icon/<packageName>` to stream the exact PNG (including custom QR-uploaded images!).
+   - Listen for broadcast `dev.slatetv.iconpack.ACTION_PACK_UPDATED` to refresh live.
 
-## Included Apps (52 icons, 84 component mappings)
-- **Global Streaming (12)**: YouTube, Netflix, Prime Video, Disney+, Max, Apple TV+, Hulu, Peacock, Paramount+, Crunchyroll, Twitch, Tubi
-- **Media & Servers (10)**: Plex, Jellyfin, Emby, Kodi, VLC, Stremio, SmartTube, Nova Video, TiviMate, Just Player
-- **System & Utilities (11)**: Settings, Play Store, Files, TV Browser, Cast, Downloader, Send Files, LocalSend, Tailscale, Aerial Views, Live TV
-- **Gaming & Music (10)**: Spotify, YT Music, Tidal, Apple Music, SoundCloud, Steam Link, RetroArch, Moonlight, GeForce NOW, PPSSPP
-- **Indian OTT (9)**: JioHotstar, SonyLIV, ZEE5, MX Player, Sun NXT, JioTV+, Aha, Hoichoi, Discovery+
-
-## Launcher Compatibility
-Declares standard ADW / Nova / Apex / Go theme intent filters (`org.adw.launcher.THEMES`, `com.novalauncher.THEME`, `com.anddoes.launcher.THEME`, `com.gau.go.launcherex.theme`) plus `LEANBACK_LAUNCHER` and full Android 11+ `<queries>` (no `QUERY_ALL_PACKAGES` permission).
-
-Includes generated `appfilter.xml` (in both `res/xml/` and `assets/`), `drawable.xml`, `theme_resources.xml`, and `res/values/icon_pack.xml` for maximum compatibility with **Projectivy Launcher**, **FLauncher**, **dumbtv home**, **Nova**, and other TV/Android launchers.
-
-## Customize Icons & Background Style
-Everything is driven by [`tools/catalog.json`](tools/catalog.json) and [`tools/glyphs.py`](tools/glyphs.py):
-
+## Customize & Validate Locally
 ```bash
-# Default flat dark slate cards (#141821)
-python3 tools/generate_pack.py --style slate --only all
+# Default transparent glyphs (clean on both Home & All apps glass cards)
+python3 tools/generate_pack.py --style transparent
 
-# Transparent cards (ideal when tinting cards inside Projectivy)
-python3 tools/generate_pack.py --style transparent --only all
+# Optional card styles
+python3 tools/generate_pack.py --style slate
+python3 tools/generate_pack.py --style tinted
 
-# Subtle brand-tinted flat dark cards
-python3 tools/generate_pack.py --style tinted --only all
-
-# Validate catalog, PNG dimensions, SVGs, branding & XMLs
+# Validate catalog, PNG dimensions, SVGs & all XMLs
 python3 tools/validate.py
 ```
 
-Master SVGs for every icon are exported to `assets/svg/banners/` and `assets/svg/square/`.
+## Build (GitHub Actions / Local)
+Every push to `main` runs `.github/workflows/android.yml` to validate and build the APK artifact automatically. Every `v*` tag runs `.github/workflows/release.yml` to build and attach the APK to its GitHub Release.
 
-## Build & Sideload APKs
 ```bash
-# Fast zero-network build using Android SDK tools (outputs to dist/)
+# Optional local zero-network build
 bash tools/build_apks.sh
-
-# Or build with Gradle / Android Studio
-gradle assembleBannersDebug assembleSquareDebug
-
-# Install via ADB on Android TV / Google TV
-adb install -r dist/slate-tv-icons-banners-debug.apk
-adb install -r dist/slate-tv-icons-square-debug.apk
+adb install -r dist/slate-tv-icons-debug.apk
 ```
-
-### Apply in Projectivy Launcher
-`Settings → Appearance → Cards → Icon Pack → Slate TV Icons`
 
 ## License
 Licensed under the GNU General Public License v3.0 — see [LICENSE](LICENSE).

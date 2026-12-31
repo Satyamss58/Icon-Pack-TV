@@ -186,7 +186,8 @@ public class BasicPackActivity extends Activity {
             card.setGravity(Gravity.CENTER_HORIZONTAL);
             UiHelpers.attachFocusScale(card, 1.05f);
 
-            int resId = getResources().getIdentifier(item.drawable, "drawable", getPackageName());
+            String drwName = isBanner ? item.drawable : item.iconDrawable;
+            int resId = getResources().getIdentifier(drwName, "drawable", getPackageName());
             ImageView img = new ImageView(this);
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
             if (resId != 0) img.setImageResource(resId);
@@ -203,7 +204,7 @@ public class BasicPackActivity extends Activity {
             name.setPadding(0, UiHelpers.dp(this, 5), 0, 0);
             card.addView(name);
 
-            card.setOnClickListener(v -> showItemDetail(item, resId));
+            card.setOnClickListener(v -> showItemDetail(item, drwName, resId));
 
             GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
             glp.width = cardW;
@@ -212,11 +213,11 @@ public class BasicPackActivity extends Activity {
             glp.bottomMargin = gap;
             grid.addView(card, glp);
         }
-        subtitle.setText(count + " built-in " + (isBanner ? "banners" : "icons")
-                + "  •  Active pack: " + getString(R.string.app_name));
+        subtitle.setText(count + " built-in " + (isBanner ? "transparent banners" : "transparent icons")
+                + "  •  Single unified pack: " + getString(R.string.app_name));
     }
 
-    private void showItemDetail(AppStore.BuiltinItem item, int resId) {
+    private void showItemDetail(AppStore.BuiltinItem item, String drwName, int resId) {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(UiHelpers.dp(this, 24), UiHelpers.dp(this, 18),
@@ -232,7 +233,8 @@ public class BasicPackActivity extends Activity {
 
         TextView meta = new TextView(this);
         meta.setText("Category: " + item.categoryLabel
-                + "\nDrawable: " + item.drawable
+                + "\nDrawable: " + drwName
+                + "\nBanner: " + item.drawable + "  •  Icon: " + item.iconDrawable
                 + "\nAccent: " + item.color
                 + "\n\nMapped ComponentInfo:\n• " + TextUtils.join("\n• ", item.components));
         meta.setTextColor(getColor(R.color.text_muted));
@@ -248,26 +250,19 @@ public class BasicPackActivity extends Activity {
 
     private void showApplyDialog() {
         boolean wantBanner = AppStore.TYPE_BANNER.equals(mode);
-        String targetPkg = wantBanner ? "dev.slatetv.iconpack" : "dev.slatetv.iconpack.square";
-        String targetName = wantBanner ? "Slate TV Icons" : "Slate TV Icons (Square)";
-        boolean companionInstalled = UiHelpers.isInstalled(this, targetPkg);
         List<String> launchers = UiHelpers.detectLaunchers(this);
 
         StringBuilder msg = new StringBuilder();
-        if (companionInstalled) {
-            msg.append("✓ ").append(targetName).append(" is installed on this TV.\n\n");
-        } else {
-            msg.append("Note: ").append(targetName).append(" (").append(targetPkg)
-                    .append(") is not installed separately yet.\nYou can currently apply ")
-                    .append(getString(R.string.app_name)).append(" or install the companion flavor APK.\n\n");
-        }
-        msg.append("Projectivy Launcher:\n")
-                .append("Settings → Appearance → Cards → Icon Pack → ").append(targetName)
+        msg.append("This single APK bundles both 16:9 Banners and 1:1 transparent Icons.\n\n")
+                .append("• Standard TV launchers (Projectivy, FLauncher, etc.) read 16:9 Banners from appfilter.xml.\n")
+                .append("• Compatible dual-format launchers can pull both separately via Settings → Default format to pass.\n\n")
+                .append("Projectivy Launcher:\n")
+                .append("Settings → Appearance → Cards → Icon Pack → ").append(getString(R.string.app_name))
                 .append("\n\nDetected launchers: ")
                 .append(launchers.isEmpty() ? "None detected" : TextUtils.join(", ", launchers));
 
         AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Apply " + (wantBanner ? "Banner Pack" : "Icon Pack"))
+                .setTitle("Apply " + getString(R.string.app_name) + (wantBanner ? " (Banners)" : " (Icons)"))
                 .setMessage(msg.toString())
                 .setPositiveButton("OK", null);
         if (UiHelpers.isInstalled(this, "com.spocky.projengmenu")) {

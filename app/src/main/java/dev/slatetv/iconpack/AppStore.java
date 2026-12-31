@@ -53,21 +53,28 @@ public final class AppStore {
     private static final String KEY_BANNER_OVERRIDES = "banner_overrides";
     private static final String KEY_CUSTOM_META = "custom_meta";
     private static final String KEY_LAST_BASIC_TYPE = "last_basic_type";
+    private static final String KEY_DEFAULT_FORMAT = "default_format";
     private static final String KEY_GOOGLE_EMAIL = "google_email";
+
+    public static final String FORMAT_BANNER = "banner";
+    public static final String FORMAT_ICON = "icon";
+    public static final String FORMAT_BOTH = "both";
 
     public static final class BuiltinItem {
         public final String name;
         public final String drawable;
+        public final String iconDrawable;
         public final String category;
         public final String categoryLabel;
         public final String color;
         public final String tag;
         public final List<String> components;
 
-        BuiltinItem(String name, String drawable, String category, String categoryLabel,
+        BuiltinItem(String name, String drawable, String iconDrawable, String category, String categoryLabel,
                     String color, String tag, List<String> components) {
             this.name = name;
             this.drawable = drawable;
+            this.iconDrawable = iconDrawable;
             this.category = category;
             this.categoryLabel = categoryLabel;
             this.color = color;
@@ -137,6 +144,7 @@ public final class AppStore {
                 builtinItems.add(new BuiltinItem(
                         a.getString("name"),
                         a.getString("drawable"),
+                        a.optString("icon_drawable", a.getString("drawable") + "_icon"),
                         a.getString("category"),
                         a.getString("category_label"),
                         a.getString("color"),
@@ -247,13 +255,19 @@ public final class AppStore {
         return out;
     }
 
+    public String drawableNameFor(String baseDrawable, String type) {
+        return TYPE_ICON.equals(type) ? (baseDrawable + "_icon") : baseDrawable;
+    }
+
     /** Export a built-in pack drawable into Downloads/SlateTVIcons/ when assigned to a specific app. */
     public boolean exportBuiltinForApp(String type, String packageName, String drawableName) {
-        int resId = context.getResources().getIdentifier(drawableName, "drawable", context.getPackageName());
+        String resolved = drawableNameFor(drawableName, type);
+        int resId = context.getResources().getIdentifier(resolved, "drawable", context.getPackageName());
+        if (resId == 0) resId = context.getResources().getIdentifier(drawableName, "drawable", context.getPackageName());
         if (resId == 0) return false;
         Bitmap bmp = BitmapFactory.decodeResource(context.getResources(), resId);
         if (bmp == null) return false;
-        String fileName = sanitizeId(packageName) + "_" + drawableName + ".png";
+        String fileName = sanitizeId(packageName) + "_" + resolved + ".png";
         boolean ok = mirrorBitmapToDownloads(bmp, type, fileName);
         bmp.recycle();
         return ok;
@@ -350,14 +364,27 @@ public final class AppStore {
             map.put(packageName, value);
         }
         prefs.edit().putString(key, new JSONObject(map).toString()).apply();
+        SlatePackProvider.notifyPackUpdated(context);
     }
 
     public int getTotalOverrideCount() {
         return getOverrides(TYPE_ICON).size() + getOverrides(TYPE_BANNER).size();
     }
 
+    public String getDefaultFormat() {
+        return prefs.getString(KEY_DEFAULT_FORMAT, FORMAT_BANNER);
+    }
+
+    public void setDefaultFormat(String format) {
+        if (!FORMAT_ICON.equals(format) && !FORMAT_BOTH.equals(format)) {
+            format = FORMAT_BANNER;
+        }
+        prefs.edit().putString(KEY_DEFAULT_FORMAT, format).apply();
+        SlatePackProvider.notifyPackUpdated(context);
+    }
+
     public String getLastBasicType() {
-        return prefs.getString(KEY_LAST_BASIC_TYPE, BuildConfig.IS_BANNER_VARIANT ? TYPE_BANNER : TYPE_ICON);
+        return prefs.getString(KEY_LAST_BASIC_TYPE, TYPE_BANNER);
     }
 
     public void setLastBasicType(String type) {
@@ -375,8 +402,11 @@ public final class AppStore {
     public Bitmap loadOverrideBitmap(String value, String type) {
         if (value == null || value.isEmpty()) return null;
         if (value.startsWith("builtin:")) {
-            String drw = value.substring("builtin:".length());
+            String drw = drawableNameFor(value.substring("builtin:".length()), type);
             int resId = context.getResources().getIdentifier(drw, "drawable", context.getPackageName());
+            if (resId == 0) {
+                resId = context.getResources().getIdentifier(value.substring("builtin:".length()), "drawable", context.getPackageName());
+            }
             if (resId != 0) return BitmapFactory.decodeResource(context.getResources(), resId);
         } else if (value.startsWith("custom:")) {
             String id = value.substring("custom:".length());
@@ -429,9 +459,10 @@ public final class AppStore {
     public JSONObject exportConfigJson() {
         JSONObject root = new JSONObject();
         try {
-            root.put("format", "slate-tv-backup-v2");
+            root.put("format", "slate-tv-backup-v3");
             root.put("version", BuildConfig.VERSION_NAME);
             root.put("exportedAt", System.currentTimeMillis());
+            root.put("defaultFormat", getDefaultFormat());
             root.put("lastBasicType", getLastBasicType());
             root.put("googleEmail", getGoogleEmail());
             root.put("iconOverrides", new JSONObject(prefs.getString(KEY_ICON_OVERRIDES, "{}")));
@@ -446,12 +477,14 @@ public final class AppStore {
         try {
             JSONObject root = new JSONObject(json);
             SharedPreferences.Editor ed = prefs.edit();
+            if (root.has("defaultFormat")) ed.putString(KEY_DEFAULT_FORMAT, root.getString("defaultFormat"));
             if (root.has("lastBasicType")) ed.putString(KEY_LAST_BASIC_TYPE, root.getString("lastBasicType"));
             if (root.has("googleEmail")) ed.putString(KEY_GOOGLE_EMAIL, root.getString("googleEmail"));
             if (root.has("iconOverrides")) ed.putString(KEY_ICON_OVERRIDES, root.getJSONObject("iconOverrides").toString());
             if (root.has("bannerOverrides")) ed.putString(KEY_BANNER_OVERRIDES, root.getJSONObject("bannerOverrides").toString());
             if (root.has("customMeta")) ed.putString(KEY_CUSTOM_META, root.getJSONArray("customMeta").toString());
             ed.apply();
+            SlatePackProvider.notifyPackUpdated(context);
             return true;
         } catch (Exception e) {
             return false;

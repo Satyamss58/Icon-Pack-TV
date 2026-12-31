@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing Git tag to build and attach APKs to (e.g. v1.0.0 or v2.0.0)"
+        description: "Existing Git tag to build and attach APKs to (e.g. v3.0.0)"
         required: true
         type: string
 
@@ -24,7 +24,7 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "Building APKs for tag: $TAG"
+          echo "Building release APK(s) for tag: $TAG"
 
       - name: Checkout target tag
         uses: actions/checkout@v6
@@ -44,29 +44,34 @@ jobs:
             yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
 
-      - name: Build and verify both APK flavors
+      - name: Build and stage release APK(s)
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           chmod +x tools/build_apks.sh
           bash tools/build_apks.sh
-          cp dist/slate-tv-icons-banners-debug.apk "dist/slate-tv-icons-banners-${TAG}.apk"
-          cp dist/slate-tv-icons-square-debug.apk "dist/slate-tv-icons-square-${TAG}.apk"
+          mkdir -p release_assets
+          if [ -f dist/slate-tv-icons-debug.apk ]; then
+            cp dist/slate-tv-icons-debug.apk "release_assets/slate-tv-icons-${TAG}.apk"
+          fi
+          if [ -f dist/slate-tv-icons-banners-debug.apk ]; then
+            cp dist/slate-tv-icons-banners-debug.apk "release_assets/slate-tv-icons-banners-${TAG}.apk"
+          fi
+          if [ -f dist/slate-tv-icons-square-debug.apk ]; then
+            cp dist/slate-tv-icons-square-debug.apk "release_assets/slate-tv-icons-square-${TAG}.apk"
+          fi
+          ls -lh release_assets/
 
-      - name: Upload APKs to GitHub Release
+      - name: Upload APK(s) to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" \
-              "dist/slate-tv-icons-banners-${TAG}.apk" \
-              "dist/slate-tv-icons-square-${TAG}.apk" \
-              --clobber
+            gh release upload "$TAG" release_assets/*.apk --clobber
           else
             gh release create "$TAG" \
               --verify-tag \
               --title "Slate TV Icon Pack $TAG" \
               --generate-notes \
-              "dist/slate-tv-icons-banners-${TAG}.apk" \
-              "dist/slate-tv-icons-square-${TAG}.apk"
+              release_assets/*.apk
           fi

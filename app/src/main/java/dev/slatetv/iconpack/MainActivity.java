@@ -115,29 +115,29 @@ public class MainActivity extends Activity {
 
         // Section 1: APPLY BASIC PACK
         body.addView(sectionHeader("1", "APPLY BASIC PACK",
-                "Apply the full unified minimal pack across your TV launcher"));
+                "Single unified pack — 16:9 Banners default in appfilter.xml (plus 1:1 Icons bundled)"));
 
         LinearLayout row1 = twoColRow();
         View firstBtn = optionCard(
-                "ICON",
-                "1:1 Square Icons  •  52 apps",
-                "#38BDF8",
-                R.drawable.ic_grid_square,
-                v -> openBasicPack(AppStore.TYPE_ICON)
-        );
-        View bannerBasicBtn = optionCard(
                 "BANNER",
-                "16:9 Widescreen Banners  •  52 apps",
+                "16:9 Transparent Banners  •  " + store.getBuiltinItems().size() + " apps",
                 "#818CF8",
                 R.drawable.ic_banner_wide,
                 v -> openBasicPack(AppStore.TYPE_BANNER)
         );
-        addTwoColChildren(row1, firstBtn, bannerBasicBtn);
+        View iconBasicBtn = optionCard(
+                "ICON",
+                "1:1 Transparent Icons  •  " + store.getBuiltinItems().size() + " apps",
+                "#38BDF8",
+                R.drawable.ic_grid_square,
+                v -> openBasicPack(AppStore.TYPE_ICON)
+        );
+        addTwoColChildren(row1, firstBtn, iconBasicBtn);
         body.addView(row1);
 
         // Section 2: SELECT ICON FOR INDIVIDUAL APP
         LinearLayout sec2 = sectionHeader("2", "SELECT ICON FOR INDIVIDUAL APP",
-                "Swap any app's artwork (e.g. put Spotify's icon on YouTube)");
+                "Swap any app's Banner or Icon separately (e.g. put Spotify's icon on YouTube)");
         LinearLayout.LayoutParams s2lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         s2lp.topMargin = UiHelpers.dp(this, 20);
@@ -146,18 +146,18 @@ public class MainActivity extends Activity {
         LinearLayout row2 = twoColRow();
         addTwoColChildren(row2,
                 optionCard(
-                        "ICON",
-                        "Pick square icon for one installed app",
-                        "#2DD4BF",
-                        R.drawable.ic_grid_square,
-                        v -> openAppPicker(AppStore.TYPE_ICON)
-                ),
-                optionCard(
                         "BANNER",
                         "Pick 16:9 banner for one installed app",
                         "#A78BFA",
                         R.drawable.ic_banner_wide,
                         v -> openAppPicker(AppStore.TYPE_BANNER)
+                ),
+                optionCard(
+                        "ICON",
+                        "Pick 1:1 icon for one installed app",
+                        "#2DD4BF",
+                        R.drawable.ic_grid_square,
+                        v -> openAppPicker(AppStore.TYPE_ICON)
                 )
         );
         body.addView(row2);

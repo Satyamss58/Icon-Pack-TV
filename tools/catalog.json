@@ -1,6 +1,6 @@
 {
   "pack_name": "Slate TV Icons",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "palette": {
     "bg_slate": "#141821",
     "bg_surface": "#1C2230",
@@ -159,6 +159,31 @@
       ]
     },
     {
+      "name": "Xiaomi TV+",
+      "drawable": "xiaomi_tv_plus",
+      "category": "streaming",
+      "color": "#FF6900",
+      "glyph": "tv_plus",
+      "tag": "FREE TV",
+      "components": [
+        "com.xiaomi.tvplus/com.xiaomi.tvplus.MainActivity",
+        "com.xiaomi.mitv.tvplayer/com.xiaomi.mitv.tvplayer.MainActivity",
+        "com.mitv.tvhome/com.mitv.tvhome.MainActivity"
+      ]
+    },
+    {
+      "name": "Nuvio",
+      "drawable": "nuvio",
+      "category": "streaming",
+      "color": "#38BDF8",
+      "glyph": "play_ring",
+      "tag": "STREAMING",
+      "components": [
+        "com.nuvio.tv/com.nuvio.tv.MainActivity",
+        "com.nuvio.app/com.nuvio.app.MainActivity"
+      ]
+    },
+    {
       "name": "Plex",
       "drawable": "plex",
       "category": "media",
@@ -242,6 +267,19 @@
       ]
     },
     {
+      "name": "TizenTube",
+      "drawable": "tizentube",
+      "category": "media",
+      "color": "#F97316",
+      "glyph": "play_rounded",
+      "tag": "VIDEO CLIENT",
+      "components": [
+        "com.tizentube.cobalt/com.tizentube.cobalt.MainActivity",
+        "dev.tizentube.cobalt/dev.tizentube.cobalt.MainActivity",
+        "com.reisxd.tizentube/com.reisxd.tizentube.MainActivity"
+      ]
+    },
+    {
       "name": "Nova Video",
       "drawable": "nova_video",
       "category": "media",
@@ -272,6 +310,17 @@
       "tag": "PLAYER",
       "components": [
         "com.brouken.player/com.brouken.player.PlayerActivity"
+      ]
+    },
+    {
+      "name": "StudioFeel TV",
+      "drawable": "studiofeel_tv",
+      "category": "media",
+      "color": "#14B8A6",
+      "glyph": "wave_pulse",
+      "tag": "AUDIO/TV",
+      "components": [
+        "com.studiofeel.tv/com.studiofeel.tv.MainActivity"
       ]
     },
     {
@@ -308,7 +357,17 @@
       "components": [
         "com.google.android.documentsui/com.android.documentsui.files.FilesActivity",
         "com.android.documentsui/com.android.documentsui.files.FilesActivity",
-        "pl.solidexplorer2/pl.solidexplorer.SolidExplorer",
+        "pl.solidexplorer2/pl.solidexplorer.SolidExplorer"
+      ]
+    },
+    {
+      "name": "Cx File Explorer",
+      "drawable": "cx_file_explorer",
+      "category": "utilities",
+      "color": "#22D3EE",
+      "glyph": "folder_tab",
+      "tag": "STORAGE",
+      "components": [
         "com.cxinventor.file.explorer/com.alphainventor.filemanager.activity.MainActivity"
       ]
     },
@@ -322,6 +381,18 @@
       "components": [
         "com.phlox.tvwebbrowser/com.phlox.tvwebbrowser.activity.main.MainActivity",
         "com.android.chrome/com.google.android.apps.chrome.Main"
+      ]
+    },
+    {
+      "name": "BrowseHere",
+      "drawable": "browsehere",
+      "category": "utilities",
+      "color": "#60A5FA",
+      "glyph": "orbit_ring",
+      "tag": "WEB",
+      "components": [
+        "com.tcl.browser/com.tcl.browser.MainActivity",
+        "com.tcl.browser/com.tcl.browser.portal.home.activity.HomePageActivity"
       ]
     },
     {
@@ -344,6 +415,55 @@
       "tag": "UTILITY",
       "components": [
         "com.esaba.downloader/com.esaba.downloader.MainActivity"
+      ]
+    },
+    {
+      "name": "Universal Installer",
+      "drawable": "universal_installer",
+      "category": "utilities",
+      "color": "#F59E0B",
+      "glyph": "arrow_down_box",
+      "tag": "INSTALLER",
+      "components": [
+        "com.universal.installer/com.universal.installer.MainActivity",
+        "com.aurora.installer/com.aurora.installer.MainActivity"
+      ]
+    },
+    {
+      "name": "Windows App",
+      "drawable": "windows_app",
+      "category": "utilities",
+      "color": "#38BDF8",
+      "glyph": "window_quad",
+      "tag": "REMOTE PC",
+      "components": [
+        "com.microsoft.rdc.androidx/com.microsoft.rdc.ui.activities.HomeActivity",
+        "com.microsoft.rdc.androidtv/com.microsoft.rdc.ui.activities.HomeActivity"
+      ]
+    },
+    {
+      "name": "Morphe",
+      "drawable": "morphe",
+      "category": "utilities",
+      "color": "#22D3EE",
+      "glyph": "monogram_m",
+      "tag": "PATCHER",
+      "components": [
+        "app.morphe.manager/app.morphe.manager.MainActivity",
+        "app.morphe.android.tv/app.morphe.android.tv.MainActivity",
+        "app.morphe.android.youtube/com.google.android.apps.youtube.tv.activity.ShellActivity"
+      ]
+    },
+    {
+      "name": "AndroidTVBluetooth",
+      "drawable": "android_tv_bluetooth",
+      "category": "utilities",
+      "color": "#3B82F6",
+      "glyph": "bt_rune",
+      "tag": "CONNECT",
+      "components": [
+        "com.android.bluetooth/com.android.bluetooth.btservice.AdapterService",
+        "com.android.tv.bluetooth/com.android.tv.bluetooth.MainActivity"
       ]
     },
     {
@@ -461,6 +581,17 @@
       ]
     },
     {
+      "name": "Play Games",
+      "drawable": "play_games",
+      "category": "gaming_music",
+      "color": "#22C55E",
+      "glyph": "gamepad_flat",
+      "tag": "GAMES",
+      "components": [
+        "com.google.android.play.games/com.google.android.gms.games.ui.destination.main.MainActivity"
+      ]
+    },
+    {
       "name": "Steam Link",
       "drawable": "steam_link",
       "category": "gaming_music",
@@ -514,6 +645,29 @@
       "tag": "EMULATION",
       "components": [
         "org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity"
+      ]
+    },
+    {
+      "name": "Fast like a Fox",
+      "drawable": "fast_like_a_fox",
+      "category": "gaming_music",
+      "color": "#FB923C",
+      "glyph": "fast_bolt",
+      "tag": "GAME",
+      "components": [
+        "com.waybefore.fastlikeafox/com.waybefore.fastlikeafox.MainActivity"
+      ]
+    },
+    {
+      "name": "BB Racing",
+      "drawable": "bb_racing",
+      "category": "gaming_music",
+      "color": "#38BDF8",
+      "glyph": "race_flag",
+      "tag": "RACING",
+      "components": [
+        "com.vectorunit.purple.googleplay/com.vectorunit.purple.googleplay.PurpleActivity",
+        "com.vectorunit.red/com.vectorunit.red.RedActivity"
       ]
     },
     {

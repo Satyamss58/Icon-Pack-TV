@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate catalog coherence, PNG specs, SVGs, and launcher XML files."""
+"""Validate unified single-APK Slate TV Icon Pack (v3.0.0) coherence."""
 
 from __future__ import annotations
 
@@ -39,10 +39,8 @@ def main() -> int:
 
         if app.get("category") not in cat_ids:
             errors.append(f"{name}: unknown category '{app.get('category')}'")
-
         if not HEX_RE.match(app.get("color", "")):
             errors.append(f"{name}: invalid hex color '{app.get('color')}'")
-
         try:
             get_glyph_ops(app.get("glyph", ""))
         except KeyError as exc:
@@ -58,50 +56,47 @@ def main() -> int:
                 errors.append(f"{name}: duplicate component '{comp}'")
             seen_components.add(comp)
 
-    # Check generated flavors
-    flavor_specs = [
-        ("banners", (640, 360)),
-        ("square", (512, 512)),
-    ]
-    for flavor, expected_size in flavor_specs:
-        f_dir = ROOT / "app" / "src" / flavor
-        drw_dir = f_dir / "res" / "drawable-nodpi"
-        svg_dir = ROOT / "assets" / "svg" / flavor
+    main_dir = ROOT / "app" / "src" / "main"
+    drw_dir = main_dir / "res" / "drawable-nodpi"
 
-        for xml_path in [
-            f_dir / "res" / "xml" / "appfilter.xml",
-            f_dir / "res" / "xml" / "drawable.xml",
-            f_dir / "res" / "xml" / "theme_resources.xml",
-            f_dir / "res" / "values" / "icon_pack.xml",
-            f_dir / "assets" / "appfilter.xml",
-        ]:
-            if not xml_path.exists():
-                errors.append(f"Missing XML: {xml_path}")
-                continue
-            try:
-                ET.parse(xml_path)
-            except ET.ParseError as exc:
-                errors.append(f"Invalid XML {xml_path}: {exc}")
-
-        for app in apps:
-            png = drw_dir / f'{app["drawable"]}.png'
-            svg = svg_dir / f'{app["drawable"]}.svg'
-            if not png.exists():
-                errors.append(f"[{flavor}] Missing PNG: {png.name}")
-            else:
-                with Image.open(png) as im:
-                    if im.size != expected_size:
-                        errors.append(f"[{flavor}] {png.name} size {im.size} != {expected_size}")
-            if not svg.exists():
-                errors.append(f"[{flavor}] Missing SVG: {svg.name}")
-
-    # Check branding banners
-    for folder, size in [
-        ("drawable-xhdpi", (320, 180)),
-        ("drawable-xxhdpi", (480, 270)),
-        ("drawable-xxxhdpi", (640, 360)),
+    for xml_path in [
+        main_dir / "AndroidManifest.xml",
+        main_dir / "res" / "xml" / "appfilter.xml",
+        main_dir / "res" / "xml" / "appfilter_banners.xml",
+        main_dir / "res" / "xml" / "appfilter_icons.xml",
+        main_dir / "res" / "xml" / "tv_iconpack.xml",
+        main_dir / "res" / "xml" / "drawable.xml",
+        main_dir / "res" / "xml" / "theme_resources.xml",
+        main_dir / "res" / "values" / "icon_pack.xml",
+        main_dir / "assets" / "appfilter.xml",
     ]:
-        p = ROOT / "app" / "src" / "main" / "res" / folder / "tv_banner.png"
+        if not xml_path.exists():
+            errors.append(f"Missing XML: {xml_path}")
+            continue
+        try:
+            ET.parse(xml_path)
+        except ET.ParseError as exc:
+            errors.append(f"Invalid XML {xml_path}: {exc}")
+
+    for app in apps:
+        b_png = drw_dir / f'{app["drawable"]}.png'
+        i_png = drw_dir / f'{app["drawable"]}_icon.png'
+        for p, expected in [(b_png, (640, 360)), (i_png, (512, 512))]:
+            if not p.exists():
+                errors.append(f"Missing PNG: {p.name}")
+            else:
+                with Image.open(p) as im:
+                    if im.size != expected:
+                        errors.append(f"{p.name} size {im.size} != {expected}")
+        for svg in [
+            ROOT / "assets" / "svg" / "banners" / f'{app["drawable"]}.svg',
+            ROOT / "assets" / "svg" / "square" / f'{app["drawable"]}.svg',
+        ]:
+            if not svg.exists():
+                errors.append(f"Missing SVG: {svg}")
+
+    for folder, size in [("drawable-xhdpi", (320, 180)), ("drawable-xxhdpi", (480, 270)), ("drawable-xxxhdpi", (640, 360))]:
+        p = main_dir / "res" / folder / "tv_banner.png"
         if not p.exists():
             errors.append(f"Missing branding banner: {p}")
         else:
@@ -117,7 +112,7 @@ def main() -> int:
 
     print(
         f"VALIDATION PASSED: {len(apps)} apps, {len(seen_components)} component mappings, "
-        f"banners (640x360) + square (512x512) PNGs/SVGs, XMLs & branding verified."
+        f"unified single-APK banners (640x360) + icons (512x512), dual XMLs & branding verified."
     )
     return 0
 

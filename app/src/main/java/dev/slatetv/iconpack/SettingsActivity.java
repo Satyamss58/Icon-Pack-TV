@@ -43,6 +43,7 @@ public class SettingsActivity extends Activity {
 
     private AppStore store;
     private BackupManager backupManager;
+    private TextView formatSub;
     private TextView loginSub;
     private TextView backupSub;
 
@@ -97,6 +98,12 @@ public class SettingsActivity extends Activity {
         scroll.addView(list, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Default Format to Pass (Banner by default)
+        TextView[] fmtHolder = addRow(list, "Default format to pass",
+                defaultFormatLabel(store.getDefaultFormat()),
+                R.drawable.ic_banner_wide, v -> showDefaultFormatDialog());
+        formatSub = fmtHolder[1];
+
         // 1. Log in
         String email = store.getGoogleEmail();
         TextView[] loginHolder = addRow(list, "Log in",
@@ -122,7 +129,7 @@ public class SettingsActivity extends Activity {
 
         // 5. Info
         addRow(list, "Info",
-                "Version, icon stats, detected TV launchers & Projectivy guide",
+                "Version, icon stats, ContentProvider API & detected TV launchers",
                 R.drawable.ic_info, v -> showInfoDialog());
 
         root.addView(scroll, new LinearLayout.LayoutParams(
@@ -181,6 +188,47 @@ public class SettingsActivity extends Activity {
         rlp.bottomMargin = UiHelpers.dp(this, 12);
         parent.addView(row, rlp);
         return new TextView[]{tvTitle, tvSub};
+    }
+
+    private String defaultFormatLabel(String fmt) {
+        if (AppStore.FORMAT_ICON.equals(fmt)) {
+            return "Icon only (1:1)  •  For compatible smart launchers";
+        }
+        if (AppStore.FORMAT_BOTH.equals(fmt)) {
+            return "Both (Banner + Icon separately)  •  For dual-format launchers";
+        }
+        return "Banner (16:9 default)  •  Standard launchers always read appfilter.xml Banners";
+    }
+
+    private void showDefaultFormatDialog() {
+        String[] labels = {
+                "Banner (16:9 — Default)",
+                "Icon (1:1 — Smart launchers)",
+                "Both (Banner for Home + Icon for Menu — Smart launchers)"
+        };
+        String[] values = {
+                AppStore.FORMAT_BANNER,
+                AppStore.FORMAT_ICON,
+                AppStore.FORMAT_BOTH
+        };
+        int checked = 0;
+        String current = store.getDefaultFormat();
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) checked = i;
+        }
+        final int[] picked = {checked};
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Default format to pass")
+                .setSingleChoiceItems(labels, checked, (d, which) -> picked[0] = which)
+                .setPositiveButton("Save", (d, w) -> {
+                    store.setDefaultFormat(values[picked[0]]);
+                    formatSub.setText(defaultFormatLabel(values[picked[0]]));
+                    Toast.makeText(this, "Saved format preference (notified compatible launchers)",
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private String backupSummary() {
@@ -377,14 +425,15 @@ public class SettingsActivity extends Activity {
         String msg = getString(R.string.app_name) + "  v" + BuildConfig.VERSION_NAME
                 + " (build " + BuildConfig.VERSION_CODE + ")\n"
                 + "Package: " + getPackageName() + "\n"
-                + "Flavor: " + getString(R.string.pack_variant) + "\n\n"
-                + "Built-in icons: " + store.getBuiltinItems().size() + "\n"
+                + "Default format: " + store.getDefaultFormat().toUpperCase() + " (single unified APK)\n\n"
+                + "Built-in apps: " + store.getBuiltinItems().size() + " (Banners + Icons)\n"
                 + "Custom uploaded: " + store.getCustomAssetCount() + "\n"
                 + "Individual app overrides: " + store.getTotalOverrideCount() + "\n\n"
                 + "Detected TV Launchers:\n"
                 + (launchers.isEmpty() ? "• None detected" : "• " + TextUtils.join("\n• ", launchers))
-                + "\n\nApply in Projectivy:\n"
-                + "Settings → Appearance → Cards → Icon Pack → " + getString(R.string.app_name)
+                + "\n\nSmart Launcher Provider:\n"
+                + "content://" + SlatePackProvider.AUTHORITY + "/state\n"
+                + "Dual XMLs: res/xml/appfilter_banners.xml & appfilter_icons.xml"
                 + "\n\nIndividual custom images are exported to:\nDownloads/SlateTVIcons/"
                 + "\n\nSource: github.com/Satyamss58/Icon-Pack-TV\nLicense: GPL-3.0";
 
