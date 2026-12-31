@@ -29,7 +29,14 @@
     <AppIcon name="com.xiaomi.mitv.tvplayer/com.xiaomi.mitv.tvplayer.MainActivity" image="xiaomi_tv_plus" />
     <AppIcon name="com.mitv.tvhome/com.mitv.tvhome.MainActivity" image="xiaomi_tv_plus" />
     <AppIcon name="com.nuvio.tv/com.nuvio.tv.MainActivity" image="nuvio" />
+    <AppIcon name="com.nuvio.tv/com.nuvio.tv.launcher.AppIconDefault" image="nuvio" />
+    <AppIcon name="com.nuvio.tv/com.nuvio.tv.launcher.AppIconArcticBlue" image="nuvio" />
+    <AppIcon name="com.nuvio.tv/com.nuvio.tv.launcher.AppIconEmerald" image="nuvio" />
+    <AppIcon name="com.nuvio.tv/com.nuvio.tv.launcher.AppIconRoseGold" image="nuvio" />
+    <AppIcon name="com.nuvio.tv/com.nuvio.tv.launcher.AppIconCopper" image="nuvio" />
+    <AppIcon name="com.nuvio.tv/com.nuvio.tv.launcher.AppIconGraphite" image="nuvio" />
     <AppIcon name="com.nuvio.app/com.nuvio.app.MainActivity" image="nuvio" />
+    <AppIcon name="com.nuvio.app/com.nuvio.tv.launcher.AppIconDefault" image="nuvio" />
     <AppIcon name="com.plexapp.android/com.plexapp.plex.activities.SplashActivity" image="plex" />
     <AppIcon name="org.jellyfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity" image="jellyfin" />
     <AppIcon name="org.jellyfin.mobile/org.jellyfin.mobile.MainActivity" image="jellyfin" />
@@ -64,6 +71,8 @@
     <AppIcon name="com.tcl.browser/com.tcl.browser.portal.home.activity.HomePageActivity" image="browsehere" />
     <AppIcon name="com.google.android.apps.mediashell/com.google.android.apps.mediashell.settings.CastSettingsActivity" image="cast" />
     <AppIcon name="com.esaba.downloader/com.esaba.downloader.MainActivity" image="downloader" />
+    <AppIcon name="app.pwhs.universalinstaller/app.pwhs.tv.MainActivity" image="universal_installer" />
+    <AppIcon name="app.pwhs.universalinstaller/app.pwhs.universalinstaller.MainActivity" image="universal_installer" />
     <AppIcon name="com.universal.installer/com.universal.installer.MainActivity" image="universal_installer" />
     <AppIcon name="com.aurora.installer/com.aurora.installer.MainActivity" image="universal_installer" />
     <AppIcon name="com.microsoft.rdc.androidx/com.microsoft.rdc.ui.activities.HomeActivity" image="windows_app" />

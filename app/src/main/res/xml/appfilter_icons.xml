@@ -41,7 +41,14 @@
     <item component="ComponentInfo{com.mitv.tvhome/com.mitv.tvhome.MainActivity}" drawable="xiaomi_tv_plus_icon" />
     <!-- Nuvio -->
     <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.MainActivity}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconDefault}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconArcticBlue}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconEmerald}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconRoseGold}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconCopper}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconGraphite}" drawable="nuvio_icon" />
     <item component="ComponentInfo{com.nuvio.app/com.nuvio.app.MainActivity}" drawable="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.app/com.nuvio.tv.launcher.AppIconDefault}" drawable="nuvio_icon" />
     <!-- Plex -->
     <item component="ComponentInfo{com.plexapp.android/com.plexapp.plex.activities.SplashActivity}" drawable="plex_icon" />
     <!-- Jellyfin -->
@@ -97,6 +104,8 @@
     <!-- Downloader -->
     <item component="ComponentInfo{com.esaba.downloader/com.esaba.downloader.MainActivity}" drawable="downloader_icon" />
     <!-- Universal Installer -->
+    <item component="ComponentInfo{app.pwhs.universalinstaller/app.pwhs.tv.MainActivity}" drawable="universal_installer_icon" />
+    <item component="ComponentInfo{app.pwhs.universalinstaller/app.pwhs.universalinstaller.MainActivity}" drawable="universal_installer_icon" />
     <item component="ComponentInfo{com.universal.installer/com.universal.installer.MainActivity}" drawable="universal_installer_icon" />
     <item component="ComponentInfo{com.aurora.installer/com.aurora.installer.MainActivity}" drawable="universal_installer_icon" />
     <!-- Windows App -->

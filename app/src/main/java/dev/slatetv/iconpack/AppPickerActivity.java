@@ -54,6 +54,12 @@ public class AppPickerActivity extends Activity {
         loadAppsAsync();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (installedApps != null) renderApps();
+    }
+
     private View buildUi() {
         boolean isBanner = AppStore.TYPE_BANNER.equals(mode);
         LinearLayout root = new LinearLayout(this);
@@ -132,6 +138,9 @@ public class AppPickerActivity extends Activity {
         int i = 0;
         for (AppStore.InstalledApp app : installedApps) {
             String assigned = overrides.get(app.packageName);
+            AppStore.BuiltinItem basic = store.findBuiltinForPackage(app.packageName);
+            boolean basicOff = basic != null && !store.isBasicEnabled(basic.drawable);
+
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
@@ -167,18 +176,27 @@ public class AppPickerActivity extends Activity {
             col.addView(tvName);
 
             TextView tvSub = new TextView(this);
-            tvSub.setText(assigned != null
-                    ? ("Assigned: " + store.describeOverride(assigned))
-                    : app.packageName);
-            tvSub.setTextColor(assigned != null
-                    ? Color.parseColor("#38BDF8") : getColor(R.color.text_muted));
+            if (assigned != null) {
+                tvSub.setText("Assigned: " + store.describeOverride(assigned)
+                        + (basic != null ? " • Overrides Basic" : ""));
+                tvSub.setTextColor(Color.parseColor("#38BDF8"));
+            } else if (basic != null && basicOff) {
+                tvSub.setText("Basic Pack OFF  •  " + app.packageName);
+                tvSub.setTextColor(Color.parseColor("#F87171"));
+            } else if (basic != null) {
+                tvSub.setText("In Basic Pack  •  " + app.packageName);
+                tvSub.setTextColor(Color.parseColor("#4ADE80"));
+            } else {
+                tvSub.setText(app.packageName);
+                tvSub.setTextColor(getColor(R.color.text_muted));
+            }
             tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             tvSub.setSingleLine(true);
             tvSub.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(tvSub);
 
             card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            card.setOnClickListener(v -> showAssignMenu(app, assigned));
+            card.setOnClickListener(v -> showAssignMenu(app, assigned, basic));
 
             GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
             glp.width = cardW;
@@ -191,26 +209,34 @@ public class AppPickerActivity extends Activity {
 
         subtitle.setText(installedApps.size() + " installed apps  •  "
                 + overrides.size() + " custom " + (AppStore.TYPE_BANNER.equals(mode) ? "banner" : "icon")
-                + " assignment(s)  •  Select any app to replace");
+                + " assignment(s)  •  Select any app to override or inspect");
     }
 
-    private void showAssignMenu(AppStore.InstalledApp app, String current) {
+    private void showAssignMenu(AppStore.InstalledApp app, String current, AppStore.BuiltinItem basic) {
         List<AppStore.CustomAsset> customAssets = store.getCustomAssets(mode);
+        int builtinCount = store.getBuiltinItems().size();
         List<String> options = new ArrayList<>();
-        options.add("Pick from 52 Built-in Pack " + (AppStore.TYPE_BANNER.equals(mode) ? "Banners" : "Icons"));
+        options.add("Pick from " + builtinCount + " Built-in Pack " + (AppStore.TYPE_BANNER.equals(mode) ? "Banners" : "Icons"));
         if (!customAssets.isEmpty()) {
             options.add("Pick from Uploaded Custom Images (" + customAssets.size() + ")");
         }
         options.add("Upload New Image via Phone QR Code...");
-        if (current != null) {
-            options.add("Reset to App Default");
+        if (basic != null) {
+            boolean enabled = store.isBasicEnabled(basic.drawable);
+            options.add(enabled
+                    ? ("Turn OFF Basic Pack Icon (" + basic.name + ")")
+                    : ("Turn ON Basic Pack Icon (" + basic.name + ")"));
         }
+        if (current != null) {
+            options.add("Reset Custom Assignment");
+        }
+        options.add("Show ComponentInfo (for appfilter.xml)");
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(app.label)
                 .setItems(options.toArray(new String[0]), (d, which) -> {
                     String choice = options.get(which);
-                    if (choice.startsWith("Pick from 52")) {
+                    if (choice.startsWith("Pick from " + builtinCount)) {
                         showBuiltinPicker(app);
                     } else if (choice.startsWith("Pick from Uploaded")) {
                         showCustomPicker(app, customAssets);
@@ -220,7 +246,11 @@ public class AppPickerActivity extends Activity {
                                 new UploadQrDialog.Listener() {
                                     @Override
                                     public void onAssetUploaded(AppStore.CustomAsset asset, String pkg) {
+                                        store.exportCustomForApp(mode, app.packageName, asset.id);
+                                        store.exportCustomAppfilterToDownloads();
                                         renderApps();
+                                        showHowToApplyDialog(app, asset.displayName,
+                                                "Downloads/SlateTVIcons/" + (AppStore.TYPE_BANNER.equals(mode) ? "banners" : "icons") + "/");
                                     }
 
                                     @Override
@@ -228,9 +258,28 @@ public class AppPickerActivity extends Activity {
                                         renderApps();
                                     }
                                 });
+                    } else if (choice.startsWith("Turn OFF Basic Pack") && basic != null) {
+                        store.setBasicEnabled(basic.drawable, false);
+                        store.exportCustomAppfilterToDownloads();
+                        Toast.makeText(this, "Turned OFF Basic Pack icon for " + basic.name, Toast.LENGTH_SHORT).show();
+                        renderApps();
+                    } else if (choice.startsWith("Turn ON Basic Pack") && basic != null) {
+                        store.setBasicEnabled(basic.drawable, true);
+                        store.exportCustomAppfilterToDownloads();
+                        Toast.makeText(this, "Turned ON Basic Pack icon for " + basic.name, Toast.LENGTH_SHORT).show();
+                        renderApps();
+                    } else if (choice.startsWith("Show ComponentInfo")) {
+                        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                .setTitle(app.label + " — ComponentInfo")
+                                .setMessage("Package:\n" + app.packageName
+                                        + "\n\nExact ComponentInfo:\nComponentInfo{" + app.componentName + "}"
+                                        + "\n\nBasic Pack match: " + (basic != null ? basic.name : "Not matched yet"))
+                                .setPositiveButton("OK", null)
+                                .show();
                     } else {
                         store.setOverride(mode, app.packageName, null);
-                        Toast.makeText(this, "Reset " + app.label + " to default", Toast.LENGTH_SHORT).show();
+                        store.exportCustomAppfilterToDownloads();
+                        Toast.makeText(this, "Removed custom assignment for " + app.label, Toast.LENGTH_SHORT).show();
                         renderApps();
                     }
                 })
@@ -250,11 +299,11 @@ public class AppPickerActivity extends Activity {
                     AppStore.BuiltinItem picked = items.get(which);
                     store.setOverride(mode, targetApp.packageName, "builtin:" + picked.drawable);
                     boolean exported = store.exportBuiltinForApp(mode, targetApp.packageName, picked.drawable);
-                    Toast.makeText(this,
-                            "Assigned " + picked.name + " to " + targetApp.label
-                                    + (exported ? " (saved in Downloads/SlateTVIcons/)" : ""),
-                            Toast.LENGTH_LONG).show();
+                    store.exportCustomAppfilterToDownloads();
                     renderApps();
+                    String sub = AppStore.TYPE_BANNER.equals(mode) ? "banners" : "icons";
+                    showHowToApplyDialog(targetApp, picked.name,
+                            exported ? ("Downloads/SlateTVIcons/" + sub + "/") : "app cache");
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -270,11 +319,33 @@ public class AppPickerActivity extends Activity {
                 .setItems(labels, (d, which) -> {
                     AppStore.CustomAsset picked = assets.get(which);
                     store.setOverride(mode, targetApp.packageName, "custom:" + picked.id);
-                    Toast.makeText(this, "Assigned \"" + picked.displayName + "\" to " + targetApp.label,
-                            Toast.LENGTH_SHORT).show();
+                    String exportedPath = store.exportCustomForApp(mode, targetApp.packageName, picked.id);
+                    store.exportCustomAppfilterToDownloads();
                     renderApps();
+                    showHowToApplyDialog(targetApp, picked.displayName,
+                            exportedPath != null ? exportedPath : "Downloads/SlateTVIcons/");
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void showHowToApplyDialog(AppStore.InstalledApp targetApp, String imageName, String savedPath) {
+        String msg = "Saved \"" + imageName + "\" for " + targetApp.label + ":\n"
+                + savedPath + "\n\n"
+                + "Also updated: Downloads/SlateTVIcons/appfilter_custom.xml\n\n"
+                + "Important (Android TV Launcher limit):\n"
+                + "Standard launchers like Projectivy & FLauncher read a static appfilter.xml inside the APK — Android does not let an icon pack rewrite its own APK at runtime.\n\n"
+                + "To show it on your TV right now:\n"
+                + "• Projectivy: Long-press " + targetApp.label + " → Change icon → From picture → pick the saved PNG in " + savedPath + ".\n"
+                + "• Compatible launchers reading SlatePackProvider automatically show this override over Basic Pack.";
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Saved for " + targetApp.label)
+                .setMessage(msg)
+                .setPositiveButton("OK", null);
+        if (UiHelpers.isInstalled(this, "com.spocky.projengmenu")) {
+            b.setNeutralButton("Open Projectivy", (d, w) ->
+                    UiHelpers.openPackage(this, "com.spocky.projengmenu"));
+        }
+        b.show();
     }
 }

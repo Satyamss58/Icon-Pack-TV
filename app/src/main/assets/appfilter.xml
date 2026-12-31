@@ -41,7 +41,14 @@
     <item component="ComponentInfo{com.mitv.tvhome/com.mitv.tvhome.MainActivity}" drawable="xiaomi_tv_plus" />
     <!-- Nuvio -->
     <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.MainActivity}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconDefault}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconArcticBlue}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconEmerald}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconRoseGold}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconCopper}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconGraphite}" drawable="nuvio" />
     <item component="ComponentInfo{com.nuvio.app/com.nuvio.app.MainActivity}" drawable="nuvio" />
+    <item component="ComponentInfo{com.nuvio.app/com.nuvio.tv.launcher.AppIconDefault}" drawable="nuvio" />
     <!-- Plex -->
     <item component="ComponentInfo{com.plexapp.android/com.plexapp.plex.activities.SplashActivity}" drawable="plex" />
     <!-- Jellyfin -->
@@ -97,6 +104,8 @@
     <!-- Downloader -->
     <item component="ComponentInfo{com.esaba.downloader/com.esaba.downloader.MainActivity}" drawable="downloader" />
     <!-- Universal Installer -->
+    <item component="ComponentInfo{app.pwhs.universalinstaller/app.pwhs.tv.MainActivity}" drawable="universal_installer" />
+    <item component="ComponentInfo{app.pwhs.universalinstaller/app.pwhs.universalinstaller.MainActivity}" drawable="universal_installer" />
     <item component="ComponentInfo{com.universal.installer/com.universal.installer.MainActivity}" drawable="universal_installer" />
     <item component="ComponentInfo{com.aurora.installer/com.aurora.installer.MainActivity}" drawable="universal_installer" />
     <!-- Windows App -->

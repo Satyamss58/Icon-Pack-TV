@@ -66,6 +66,7 @@ public class SlatePackProvider extends ContentProvider {
                 root.put("defaultFormat", store.getDefaultFormat());
                 root.put("bannerOverrides", new JSONObject(store.getOverrides(AppStore.TYPE_BANNER)));
                 root.put("iconOverrides", new JSONObject(store.getOverrides(AppStore.TYPE_ICON)));
+                root.put("disabledBasic", new JSONArray(store.getDisabledBasicDrawables()));
                 JSONArray items = new JSONArray();
                 for (AppStore.BuiltinItem b : store.getBuiltinItems()) {
                     JSONObject o = new JSONObject();
@@ -74,6 +75,7 @@ public class SlatePackProvider extends ContentProvider {
                     o.put("icon", b.iconDrawable);
                     o.put("category", b.category);
                     o.put("color", b.color);
+                    o.put("enabled", store.isBasicEnabled(b.drawable));
                     o.put("components", new JSONArray(b.components));
                     items.put(o);
                 }
@@ -98,7 +100,7 @@ public class SlatePackProvider extends ContentProvider {
         String pkg = segs.get(1);
         AppStore store = new AppStore(ctx);
 
-        // 1. Check explicit per-app override (custom or built-in)
+        // 1. Explicit per-app override ALWAYS wins (even over Basic Pack or if Basic Pack toggle is OFF)
         Map<String, String> overrides = store.getOverrides(type);
         String ov = overrides.get(pkg);
         if (ov != null) {
@@ -111,17 +113,14 @@ public class SlatePackProvider extends ContentProvider {
             }
         }
 
-        // 2. Fallback to built-in package match
-        for (AppStore.BuiltinItem b : store.getBuiltinItems()) {
-            for (String comp : b.components) {
-                if (comp.startsWith(pkg + "/")) {
-                    String drw = AppStore.TYPE_ICON.equals(type) ? b.iconDrawable : b.drawable;
-                    File cached = materializeDrawable(ctx, drw);
-                    if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
-                }
-            }
+        // 2. Fallback to built-in package match (only when enabled in Basic Pack)
+        AppStore.BuiltinItem matched = store.findBuiltinForPackage(pkg);
+        if (matched != null && store.isBasicEnabled(matched.drawable)) {
+            String drw = AppStore.TYPE_ICON.equals(type) ? matched.iconDrawable : matched.drawable;
+            File cached = materializeDrawable(ctx, drw);
+            if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
         }
-        throw new FileNotFoundException("No " + type + " found for " + pkg);
+        throw new FileNotFoundException("No enabled " + type + " found for " + pkg);
     }
 
     private File materializeDrawable(Context ctx, String drawableName) {

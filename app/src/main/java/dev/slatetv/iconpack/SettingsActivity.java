@@ -727,6 +727,7 @@ public class SettingsActivity extends Activity {
                 + "Package: " + getPackageName() + "\n"
                 + "Default format: " + store.getDefaultFormat().toUpperCase() + " (single unified APK)\n\n"
                 + "Built-in apps: " + store.getBuiltinItems().size() + " (Banners + Icons)\n"
+                + "Disabled in Basic Pack: " + store.getDisabledBasicCount() + "\n"
                 + "Custom uploaded: " + store.getCustomAssetCount() + "\n"
                 + "Individual app overrides: " + store.getTotalOverrideCount() + "\n\n"
                 + "Detected TV Launchers:\n"

@@ -33,9 +33,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -51,6 +53,7 @@ public final class AppStore {
     private static final String PREFS = "slate_tv_prefs";
     private static final String KEY_ICON_OVERRIDES = "icon_overrides";
     private static final String KEY_BANNER_OVERRIDES = "banner_overrides";
+    private static final String KEY_DISABLED_BASIC = "disabled_basic_drawables";
     private static final String KEY_CUSTOM_META = "custom_meta";
     private static final String KEY_LAST_BASIC_TYPE = "last_basic_type";
     private static final String KEY_DEFAULT_FORMAT = "default_format";
@@ -85,11 +88,13 @@ public final class AppStore {
 
     public static final class InstalledApp {
         public final String packageName;
+        public final String componentName;
         public final String label;
         public final Drawable icon;
 
-        InstalledApp(String packageName, String label, Drawable icon) {
+        InstalledApp(String packageName, String componentName, String label, Drawable icon) {
             this.packageName = packageName;
+            this.componentName = componentName;
             this.label = label;
             this.icon = icon;
         }
@@ -167,6 +172,17 @@ public final class AppStore {
     public BuiltinItem findBuiltin(String drawable) {
         for (BuiltinItem b : builtinItems) {
             if (b.drawable.equals(drawable)) return b;
+        }
+        return null;
+    }
+
+    public BuiltinItem findBuiltinForPackage(String packageName) {
+        if (packageName == null || packageName.isEmpty()) return null;
+        String prefix = packageName + "/";
+        for (BuiltinItem b : builtinItems) {
+            for (String comp : b.components) {
+                if (comp.startsWith(prefix)) return b;
+            }
         }
         return null;
     }
@@ -273,6 +289,19 @@ public final class AppStore {
         return ok;
     }
 
+    /** Export a previously uploaded custom PNG into Downloads/SlateTVIcons/ named for the target app. */
+    public String exportCustomForApp(String type, String packageName, String customId) {
+        File src = getCustomFile(type, customId);
+        if (!src.exists()) return null;
+        Bitmap bmp = BitmapFactory.decodeFile(src.getAbsolutePath());
+        if (bmp == null) return null;
+        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+        String fileName = sanitizeId(packageName) + "_custom_" + sanitizeId(customId) + ".png";
+        boolean ok = mirrorBitmapToDownloads(bmp, type, fileName);
+        bmp.recycle();
+        return ok ? ("Downloads/SlateTVIcons/" + sub + "/" + fileName) : null;
+    }
+
     public boolean mirrorBitmapToDownloads(Bitmap bmp, String type, String fileName) {
         String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
         try {
@@ -371,6 +400,45 @@ public final class AppStore {
         return getOverrides(TYPE_ICON).size() + getOverrides(TYPE_BANNER).size();
     }
 
+    public Set<String> getDisabledBasicDrawables() {
+        Set<String> set = new HashSet<>();
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_DISABLED_BASIC, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                String s = arr.optString(i, "");
+                if (!s.isEmpty()) set.add(s);
+            }
+        } catch (Exception ignored) {
+        }
+        return set;
+    }
+
+    public boolean isBasicEnabled(String drawable) {
+        if (drawable == null || drawable.isEmpty()) return true;
+        return !getDisabledBasicDrawables().contains(drawable);
+    }
+
+    public void setBasicEnabled(String drawable, boolean enabled) {
+        if (drawable == null || drawable.isEmpty()) return;
+        Set<String> set = getDisabledBasicDrawables();
+        if (enabled) {
+            set.remove(drawable);
+        } else {
+            set.add(drawable);
+        }
+        prefs.edit().putString(KEY_DISABLED_BASIC, new JSONArray(set).toString()).apply();
+        SlatePackProvider.notifyPackUpdated(context);
+    }
+
+    public int getDisabledBasicCount() {
+        return getDisabledBasicDrawables().size();
+    }
+
+    public void resetAllBasicEnabled() {
+        prefs.edit().putString(KEY_DISABLED_BASIC, "[]").apply();
+        SlatePackProvider.notifyPackUpdated(context);
+    }
+
     public String getDefaultFormat() {
         return prefs.getString(KEY_DEFAULT_FORMAT, FORMAT_BANNER);
     }
@@ -446,14 +514,104 @@ public final class AppStore {
             for (ResolveInfo ri : resolved) {
                 String pkg = ri.activityInfo.packageName;
                 if (pkg.equals(context.getPackageName()) || unique.containsKey(pkg)) continue;
+                String comp = pkg + "/" + ri.activityInfo.name;
                 String label = String.valueOf(ri.loadLabel(pm));
                 Drawable icon = ri.loadIcon(pm);
-                unique.put(pkg, new InstalledApp(pkg, label, icon));
+                unique.put(pkg, new InstalledApp(pkg, comp, label, icon));
             }
         }
         List<InstalledApp> list = new ArrayList<>(unique.values());
         Collections.sort(list, Comparator.comparing(a -> a.label.toLowerCase()));
         return list;
+    }
+
+    /** Export a custom appfilter_custom.xml reflecting disabled Basic Pack apps & individual overrides. */
+    public String exportCustomAppfilterToDownloads() {
+        try {
+            Set<String> disabled = getDisabledBasicDrawables();
+            Map<String, String> bannerOv = getOverrides(TYPE_BANNER);
+            Map<String, String> iconOv = getOverrides(TYPE_ICON);
+            Map<String, String> compByPkg = new HashMap<>();
+            for (InstalledApp app : getInstalledApps()) {
+                compByPkg.put(app.packageName, app.componentName);
+            }
+
+            StringBuilder xml = new StringBuilder();
+            xml.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+            xml.append("<!-- Slate TV Icons custom appfilter generated v").append(BuildConfig.VERSION_NAME).append(" -->\n");
+            xml.append("<resources>\n");
+
+            xml.append("    <!-- Built-in Basic Pack entries -->\n");
+            for (BuiltinItem b : builtinItems) {
+                boolean off = disabled.contains(b.drawable);
+                for (String comp : b.components) {
+                    String pkg = comp.contains("/") ? comp.substring(0, comp.indexOf('/')) : comp;
+                    boolean overridden = bannerOv.containsKey(pkg) || iconOv.containsKey(pkg);
+                    if (off) {
+                        xml.append("    <!-- DISABLED: ").append(b.name).append(" -->\n");
+                    } else if (overridden) {
+                        xml.append("    <!-- OVERRIDDEN BELOW: ").append(comp).append(" -->\n");
+                    } else {
+                        xml.append("    <item component=\"ComponentInfo{").append(comp).append("}\" drawable=\"").append(b.drawable).append("\" />\n");
+                    }
+                }
+            }
+
+            xml.append("\n    <!-- Individual App Overrides (banner takes priority, else icon) -->\n");
+            Set<String> ovPkgs = new HashSet<>();
+            ovPkgs.addAll(bannerOv.keySet());
+            ovPkgs.addAll(iconOv.keySet());
+            for (String pkg : ovPkgs) {
+                String ov = bannerOv.containsKey(pkg) ? bannerOv.get(pkg) : iconOv.get(pkg);
+                String comp = compByPkg.containsKey(pkg) ? compByPkg.get(pkg) : (pkg + "/MainActivity");
+                String drw;
+                if (ov != null && ov.startsWith("builtin:")) {
+                    drw = ov.substring("builtin:".length());
+                } else if (ov != null && ov.startsWith("custom:")) {
+                    drw = "custom_" + sanitizeId(ov.substring("custom:".length()));
+                } else {
+                    continue;
+                }
+                xml.append("    <item component=\"ComponentInfo{").append(comp).append("}\" drawable=\"").append(drw).append("\" />\n");
+            }
+
+            xml.append("</resources>\n");
+            byte[] bytes = xml.toString().getBytes(StandardCharsets.UTF_8);
+            String fileName = "appfilter_custom.xml";
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver cr = context.getContentResolver();
+                String rel = Environment.DIRECTORY_DOWNLOADS + "/SlateTVIcons";
+                try {
+                    cr.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + "=?",
+                            new String[]{fileName, rel + "/"});
+                } catch (Exception ignored) {
+                }
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                cv.put(MediaStore.Downloads.MIME_TYPE, "text/xml");
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, rel);
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) return null;
+                try (OutputStream os = cr.openOutputStream(uri)) {
+                    if (os == null) return null;
+                    os.write(bytes);
+                }
+                return "Downloads/SlateTVIcons/" + fileName;
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "SlateTVIcons");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, fileName);
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    fos.write(bytes);
+                }
+                return out.getAbsolutePath();
+            }
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public JSONObject exportConfigJson() {
@@ -467,6 +625,7 @@ public final class AppStore {
             root.put("googleEmail", getGoogleEmail());
             root.put("iconOverrides", new JSONObject(prefs.getString(KEY_ICON_OVERRIDES, "{}")));
             root.put("bannerOverrides", new JSONObject(prefs.getString(KEY_BANNER_OVERRIDES, "{}")));
+            root.put("disabledBasic", new JSONArray(prefs.getString(KEY_DISABLED_BASIC, "[]")));
             root.put("customMeta", new JSONArray(prefs.getString(KEY_CUSTOM_META, "[]")));
         } catch (Exception ignored) {
         }
@@ -482,6 +641,7 @@ public final class AppStore {
             if (root.has("googleEmail")) ed.putString(KEY_GOOGLE_EMAIL, root.getString("googleEmail"));
             if (root.has("iconOverrides")) ed.putString(KEY_ICON_OVERRIDES, root.getJSONObject("iconOverrides").toString());
             if (root.has("bannerOverrides")) ed.putString(KEY_BANNER_OVERRIDES, root.getJSONObject("bannerOverrides").toString());
+            if (root.has("disabledBasic")) ed.putString(KEY_DISABLED_BASIC, root.getJSONArray("disabledBasic").toString());
             if (root.has("customMeta")) ed.putString(KEY_CUSTOM_META, root.getJSONArray("customMeta").toString());
             ed.apply();
             SlatePackProvider.notifyPackUpdated(context);

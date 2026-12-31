@@ -26,7 +26,14 @@
     <item component="ComponentInfo{com.xiaomi.mitv.tvplayer/com.xiaomi.mitv.tvplayer.MainActivity}" banner="xiaomi_tv_plus" icon="xiaomi_tv_plus_icon" />
     <item component="ComponentInfo{com.mitv.tvhome/com.mitv.tvhome.MainActivity}" banner="xiaomi_tv_plus" icon="xiaomi_tv_plus_icon" />
     <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.MainActivity}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconDefault}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconArcticBlue}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconEmerald}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconRoseGold}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconCopper}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.tv/com.nuvio.tv.launcher.AppIconGraphite}" banner="nuvio" icon="nuvio_icon" />
     <item component="ComponentInfo{com.nuvio.app/com.nuvio.app.MainActivity}" banner="nuvio" icon="nuvio_icon" />
+    <item component="ComponentInfo{com.nuvio.app/com.nuvio.tv.launcher.AppIconDefault}" banner="nuvio" icon="nuvio_icon" />
     <item component="ComponentInfo{com.plexapp.android/com.plexapp.plex.activities.SplashActivity}" banner="plex" icon="plex_icon" />
     <item component="ComponentInfo{org.jellyfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity}" banner="jellyfin" icon="jellyfin_icon" />
     <item component="ComponentInfo{org.jellyfin.mobile/org.jellyfin.mobile.MainActivity}" banner="jellyfin" icon="jellyfin_icon" />
@@ -61,6 +68,8 @@
     <item component="ComponentInfo{com.tcl.browser/com.tcl.browser.portal.home.activity.HomePageActivity}" banner="browsehere" icon="browsehere_icon" />
     <item component="ComponentInfo{com.google.android.apps.mediashell/com.google.android.apps.mediashell.settings.CastSettingsActivity}" banner="cast" icon="cast_icon" />
     <item component="ComponentInfo{com.esaba.downloader/com.esaba.downloader.MainActivity}" banner="downloader" icon="downloader_icon" />
+    <item component="ComponentInfo{app.pwhs.universalinstaller/app.pwhs.tv.MainActivity}" banner="universal_installer" icon="universal_installer_icon" />
+    <item component="ComponentInfo{app.pwhs.universalinstaller/app.pwhs.universalinstaller.MainActivity}" banner="universal_installer" icon="universal_installer_icon" />
     <item component="ComponentInfo{com.universal.installer/com.universal.installer.MainActivity}" banner="universal_installer" icon="universal_installer_icon" />
     <item component="ComponentInfo{com.aurora.installer/com.aurora.installer.MainActivity}" banner="universal_installer" icon="universal_installer_icon" />
     <item component="ComponentInfo{com.microsoft.rdc.androidx/com.microsoft.rdc.ui.activities.HomeActivity}" banner="windows_app" icon="windows_app_icon" />

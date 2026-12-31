@@ -44,7 +44,7 @@ PKG="dev.slatetv.iconpack"
 WORK="$ROOT/build/sdk-unified"
 OUT_APK="$DIST_DIR/slate-tv-icons-debug.apk"
 
-echo "=== Building unified Slate TV Icons v3.1.0 ($PKG) ==="
+echo "=== Building unified Slate TV Icons v3.2.0 ($PKG) ==="
 rm -rf "$WORK"
 mkdir -p "$WORK/gen/dev/slatetv/iconpack" "$WORK/classes" "$WORK/compiled" "$WORK/dex"
 
@@ -53,14 +53,14 @@ package dev.slatetv.iconpack;
 public final class BuildConfig {
     public static final boolean DEBUG = true;
     public static final String APPLICATION_ID = "$PKG";
-    public static final String VERSION_NAME = "3.1.0";
-    public static final int VERSION_CODE = 4;
+    public static final String VERSION_NAME = "3.2.0";
+    public static final int VERSION_CODE = 5;
 }
 EOF
 
 "$AAPT2" compile --dir "$ROOT/app/src/main/res" -o "$WORK/compiled/main.zip"
 
-sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"4\" android:versionName=\"3.1.0\">|" \
+sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"5\" android:versionName=\"3.2.0\">|" \
   "$ROOT/app/src/main/AndroidManifest.xml" > "$WORK/AndroidManifest.xml"
 
 "$AAPT2" link \

@@ -1,6 +1,6 @@
 {
   "pack_name": "Slate TV Icons",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "palette": {
     "bg_slate": "#141821",
     "bg_surface": "#1C2230",
@@ -9,11 +9,26 @@
     "text_muted": "#8B95A8"
   },
   "categories": [
-    { "id": "streaming", "label": "Global Streaming" },
-    { "id": "media", "label": "Media & Servers" },
-    { "id": "utilities", "label": "System & Utilities" },
-    { "id": "gaming_music", "label": "Gaming & Music" },
-    { "id": "indian_ott", "label": "Indian OTT" }
+    {
+      "id": "streaming",
+      "label": "Global Streaming"
+    },
+    {
+      "id": "media",
+      "label": "Media & Servers"
+    },
+    {
+      "id": "utilities",
+      "label": "System & Utilities"
+    },
+    {
+      "id": "gaming_music",
+      "label": "Gaming & Music"
+    },
+    {
+      "id": "indian_ott",
+      "label": "Indian OTT"
+    }
   ],
   "apps": [
     {
@@ -180,7 +195,14 @@
       "tag": "STREAMING",
       "components": [
         "com.nuvio.tv/com.nuvio.tv.MainActivity",
-        "com.nuvio.app/com.nuvio.app.MainActivity"
+        "com.nuvio.tv/com.nuvio.tv.launcher.AppIconDefault",
+        "com.nuvio.tv/com.nuvio.tv.launcher.AppIconArcticBlue",
+        "com.nuvio.tv/com.nuvio.tv.launcher.AppIconEmerald",
+        "com.nuvio.tv/com.nuvio.tv.launcher.AppIconRoseGold",
+        "com.nuvio.tv/com.nuvio.tv.launcher.AppIconCopper",
+        "com.nuvio.tv/com.nuvio.tv.launcher.AppIconGraphite",
+        "com.nuvio.app/com.nuvio.app.MainActivity",
+        "com.nuvio.app/com.nuvio.tv.launcher.AppIconDefault"
       ]
     },
     {
@@ -425,6 +447,8 @@
       "glyph": "arrow_down_box",
       "tag": "INSTALLER",
       "components": [
+        "app.pwhs.universalinstaller/app.pwhs.tv.MainActivity",
+        "app.pwhs.universalinstaller/app.pwhs.universalinstaller.MainActivity",
         "com.universal.installer/com.universal.installer.MainActivity",
         "com.aurora.installer/com.aurora.installer.MainActivity"
       ]
