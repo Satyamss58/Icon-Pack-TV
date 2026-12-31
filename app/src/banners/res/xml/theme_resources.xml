@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Theme version="1">
+    <Label value="Slate TV Icons" />
+    <Wallpaper image="tv_banner" />
+    <LockScreenWallpaper image="tv_banner" />
+    <ThemePreview image="tv_banner" />
+    <ThemePreviewWork image="tv_banner" />
+    <ThemePreviewMenu image="tv_banner" />
+    <AppIcon name="com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity" image="youtube" />
+    <AppIcon name="com.google.android.youtube/com.google.android.youtube.HomeActivity" image="youtube" />
+    <AppIcon name="com.netflix.ninja/com.netflix.ninja.MainActivity" image="netflix" />
+    <AppIcon name="com.netflix.mediaclient/com.netflix.mediaclient.ui.launch.UIWebViewActivity" image="netflix" />
+    <AppIcon name="com.amazon.amazonvideo.livingroom/com.amazon.ignition.IgnitionActivity" image="prime_video" />
+    <AppIcon name="com.amazon.avod.thirdpartyclient/com.amazon.avod.thirdpartyclient.LauncherActivity" image="prime_video" />
+    <AppIcon name="com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity" image="disney_plus" />
+    <AppIcon name="com.wbd.stream/com.wbd.beam.BeamActivity" image="max" />
+    <AppIcon name="com.hbo.hbonow/com.hbo.hbonow.MainActivity" image="max" />
+    <AppIcon name="com.apple.atve.androidtv.appletv/com.apple.atve.androidtv.appletv.MainActivity" image="apple_tv" />
+    <AppIcon name="com.apple.atve.sony.appletv/com.apple.atve.sony.appletv.MainActivity" image="apple_tv" />
+    <AppIcon name="com.hulu.livingroomplus/com.hulu.livingroomplus.WKFactivity" image="hulu" />
+    <AppIcon name="com.hulu.plus/com.hulu.features.splash.SplashActivity" image="hulu" />
+    <AppIcon name="com.peacocktv.peacockandroid/com.peacock.peacocktv.AmazonMainActivity" image="peacock" />
+    <AppIcon name="com.peacocktv.peacockandroid/com.peacock.peacocktv.MainActivity" image="peacock" />
+    <AppIcon name="com.cbs.ott/com.cbs.ott.ui.splash.SplashActivity" image="paramount_plus" />
+    <AppIcon name="com.cbs.ca/com.cbs.app.view.SplashActivity" image="paramount_plus" />
+    <AppIcon name="com.crunchyroll.crunchyroid/com.crunchyroll.crunchyroid.MainActivity" image="crunchyroll" />
+    <AppIcon name="com.crunchyroll.crunchyroid/com.ellation.crunchyroll.presentation.startup.StartupActivity" image="crunchyroll" />
+    <AppIcon name="tv.twitch.android.app/tv.twitch.android.apps.TwitchActivity" image="twitch" />
+    <AppIcon name="com.fgl27.twitch/com.fgl27.twitch.PlayerActivity" image="twitch" />
+    <AppIcon name="com.tubitv/com.tubitv.activities.MainActivity" image="tubi" />
+    <AppIcon name="com.plexapp.android/com.plexapp.plex.activities.SplashActivity" image="plex" />
+    <AppIcon name="org.jellyfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity" image="jellyfin" />
+    <AppIcon name="org.jellyfin.mobile/org.jellyfin.mobile.MainActivity" image="jellyfin" />
+    <AppIcon name="tv.emby.embyatv/tv.emby.embyatv.startup.StartupActivity" image="emby" />
+    <AppIcon name="com.mb.android/com.mb.android.MainActivity" image="emby" />
+    <AppIcon name="org.xbmc.kodi/org.xbmc.kodi.Splash" image="kodi" />
+    <AppIcon name="org.videolan.vlc/org.videolan.vlc.StartActivity" image="vlc" />
+    <AppIcon name="org.videolan.vlc/org.videolan.vlc.gui.MainActivity" image="vlc" />
+    <AppIcon name="com.stremio.one/com.stremio.tv.MainActivity" image="stremio" />
+    <AppIcon name="com.stremio.one/com.stremio.common.ui.SplashActivity" image="stremio" />
+    <AppIcon name="org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" image="smarttube" />
+    <AppIcon name="org.smarttube.beta/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" image="smarttube" />
+    <AppIcon name="com.teamsmart.videomanager.tv/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" image="smarttube" />
+    <AppIcon name="org.courville.nova/com.archos.mediacenter.video.browser.MainActivity" image="nova_video" />
+    <AppIcon name="ar.tvplayer.tv/ar.tvplayer.tv.ui.MainActivity" image="tivimate" />
+    <AppIcon name="com.brouken.player/com.brouken.player.PlayerActivity" image="just_player" />
+    <AppIcon name="com.android.tv.settings/com.android.tv.settings.MainSettings" image="settings" />
+    <AppIcon name="com.android.settings/com.android.settings.Settings" image="settings" />
+    <AppIcon name="com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity" image="play_store" />
+    <AppIcon name="com.android.vending/com.android.vending.AssetBrowserActivity" image="play_store" />
+    <AppIcon name="com.google.android.documentsui/com.android.documentsui.files.FilesActivity" image="files" />
+    <AppIcon name="com.android.documentsui/com.android.documentsui.files.FilesActivity" image="files" />
+    <AppIcon name="pl.solidexplorer2/pl.solidexplorer.SolidExplorer" image="files" />
+    <AppIcon name="com.cxinventor.file.explorer/com.alphainventor.filemanager.activity.MainActivity" image="files" />
+    <AppIcon name="com.phlox.tvwebbrowser/com.phlox.tvwebbrowser.activity.main.MainActivity" image="tv_browser" />
+    <AppIcon name="com.android.chrome/com.google.android.apps.chrome.Main" image="tv_browser" />
+    <AppIcon name="com.google.android.apps.mediashell/com.google.android.apps.mediashell.settings.CastSettingsActivity" image="cast" />
+    <AppIcon name="com.esaba.downloader/com.esaba.downloader.MainActivity" image="downloader" />
+    <AppIcon name="com.yablio.sendfilestotv/com.yablio.sendfilestotv.MainActivity" image="send_files" />
+    <AppIcon name="org.localsend.localsend_app/org.localsend.localsend_app.MainActivity" image="localsend" />
+    <AppIcon name="com.tailscale.ipn/com.tailscale.ipn.MainActivity" image="tailscale" />
+    <AppIcon name="com.neilturner.aerialviews/com.neilturner.aerialviews.ui.MainActivity" image="aerial_views" />
+    <AppIcon name="com.google.android.tv/com.android.tv.MainActivity" image="live_tv" />
+    <AppIcon name="com.android.tv/com.android.tv.MainActivity" image="live_tv" />
+    <AppIcon name="com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity" image="spotify" />
+    <AppIcon name="com.spotify.music/com.spotify.music.MainActivity" image="spotify" />
+    <AppIcon name="com.google.android.youtube.tvmusic/com.google.android.apps.youtube.tvmusic.activity.MainActivity" image="youtube_music" />
+    <AppIcon name="com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity" image="youtube_music" />
+    <AppIcon name="com.aspiro.tidal/com.aspiro.wamp.LoginFragmentActivity" image="tidal" />
+    <AppIcon name="com.aspiro.tidal/com.aspiro.tidal.tv.MainActivity" image="tidal" />
+    <AppIcon name="com.apple.android.music/com.apple.android.music.common.activities.SplashActivity" image="apple_music" />
+    <AppIcon name="com.soundcloud.android/com.soundcloud.android.main.LauncherActivity" image="soundcloud" />
+    <AppIcon name="com.valvesoftware.steamlink/com.valvesoftware.steamlink.SteamShellActivity" image="steam_link" />
+    <AppIcon name="com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture" image="retroarch" />
+    <AppIcon name="com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture" image="retroarch" />
+    <AppIcon name="com.limelight/com.limelight.PcView" image="moonlight" />
+    <AppIcon name="com.nvidia.geforcenow/com.nvidia.geforcenow.MainActivity" image="geforce_now" />
+    <AppIcon name="org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity" image="ppsspp" />
+    <AppIcon name="in.startv.hotstar/com.hotstar.MainActivity" image="jiohotstar" />
+    <AppIcon name="in.startv.hotstar/in.startv.hotstar.rocky.splash.SplashActivity" image="jiohotstar" />
+    <AppIcon name="com.sonyliv/com.sonyliv.ui.splash.SplashActivity" image="sonyliv" />
+    <AppIcon name="com.graymatrix.did/com.zee5.presentation.splash.SplashActivity" image="zee5" />
+    <AppIcon name="com.graymatrix.did/com.graymatrix.did.MainActivity" image="zee5" />
+    <AppIcon name="com.mxtech.videoplayer.television/com.mxtech.videoplayer.television.ui.MainActivity" image="mx_player" />
+    <AppIcon name="com.mxtech.videoplayer.ad/com.mxtech.videoplayer.ad.ActivityWelcomeMX" image="mx_player" />
+    <AppIcon name="com.suntv.sunnxt/com.suntv.sunnxt.MainActivity" image="sun_nxt" />
+    <AppIcon name="com.jio.media.jiotvplus/com.jio.media.jiotvplus.MainActivity" image="jiotv_plus" />
+    <AppIcon name="com.jio.media.stb.ondemand.patchwall/com.jio.media.stb.ondemand.patchwall.MainActivity" image="jiotv_plus" />
+    <AppIcon name="ahaflix.tv/ahaflix.tv.MainActivity" image="aha" />
+    <AppIcon name="com.viewlift.hoichoi/com.viewlift.hoichoi.MainActivity" image="hoichoi" />
+    <AppIcon name="com.discoveryplus.tv.android/com.discovery.plus.MainActivity" image="discovery_plus" />
+    <AppIcon name="com.discovery.discoveryplus.mobile/com.discovery.discoveryplus.mobile.MainActivity" image="discovery_plus" />
+</Theme>

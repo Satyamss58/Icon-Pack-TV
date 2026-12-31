@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_bg">#0F141D</color>
+    <color name="surface">#141821</color>
+    <color name="surface_elevated">#1C2230</color>
+    <color name="border">#2A3244</color>
+    <color name="accent">#38BDF8</color>
+    <color name="text_primary">#F1F5F9</color>
+    <color name="text_muted">#8B95A8</color>
+</resources>

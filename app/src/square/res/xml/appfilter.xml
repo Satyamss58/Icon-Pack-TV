@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Slate TV Icons (Square) - Generated from tools/catalog.json -->
+    <!-- YouTube -->
+    <item component="ComponentInfo{com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity}" drawable="youtube" />
+    <item component="ComponentInfo{com.google.android.youtube/com.google.android.youtube.HomeActivity}" drawable="youtube" />
+    <!-- Netflix -->
+    <item component="ComponentInfo{com.netflix.ninja/com.netflix.ninja.MainActivity}" drawable="netflix" />
+    <item component="ComponentInfo{com.netflix.mediaclient/com.netflix.mediaclient.ui.launch.UIWebViewActivity}" drawable="netflix" />
+    <!-- Prime Video -->
+    <item component="ComponentInfo{com.amazon.amazonvideo.livingroom/com.amazon.ignition.IgnitionActivity}" drawable="prime_video" />
+    <item component="ComponentInfo{com.amazon.avod.thirdpartyclient/com.amazon.avod.thirdpartyclient.LauncherActivity}" drawable="prime_video" />
+    <!-- Disney+ -->
+    <item component="ComponentInfo{com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity}" drawable="disney_plus" />
+    <!-- Max -->
+    <item component="ComponentInfo{com.wbd.stream/com.wbd.beam.BeamActivity}" drawable="max" />
+    <item component="ComponentInfo{com.hbo.hbonow/com.hbo.hbonow.MainActivity}" drawable="max" />
+    <!-- Apple TV+ -->
+    <item component="ComponentInfo{com.apple.atve.androidtv.appletv/com.apple.atve.androidtv.appletv.MainActivity}" drawable="apple_tv" />
+    <item component="ComponentInfo{com.apple.atve.sony.appletv/com.apple.atve.sony.appletv.MainActivity}" drawable="apple_tv" />
+    <!-- Hulu -->
+    <item component="ComponentInfo{com.hulu.livingroomplus/com.hulu.livingroomplus.WKFactivity}" drawable="hulu" />
+    <item component="ComponentInfo{com.hulu.plus/com.hulu.features.splash.SplashActivity}" drawable="hulu" />
+    <!-- Peacock -->
+    <item component="ComponentInfo{com.peacocktv.peacockandroid/com.peacock.peacocktv.AmazonMainActivity}" drawable="peacock" />
+    <item component="ComponentInfo{com.peacocktv.peacockandroid/com.peacock.peacocktv.MainActivity}" drawable="peacock" />
+    <!-- Paramount+ -->
+    <item component="ComponentInfo{com.cbs.ott/com.cbs.ott.ui.splash.SplashActivity}" drawable="paramount_plus" />
+    <item component="ComponentInfo{com.cbs.ca/com.cbs.app.view.SplashActivity}" drawable="paramount_plus" />
+    <!-- Crunchyroll -->
+    <item component="ComponentInfo{com.crunchyroll.crunchyroid/com.crunchyroll.crunchyroid.MainActivity}" drawable="crunchyroll" />
+    <item component="ComponentInfo{com.crunchyroll.crunchyroid/com.ellation.crunchyroll.presentation.startup.StartupActivity}" drawable="crunchyroll" />
+    <!-- Twitch -->
+    <item component="ComponentInfo{tv.twitch.android.app/tv.twitch.android.apps.TwitchActivity}" drawable="twitch" />
+    <item component="ComponentInfo{com.fgl27.twitch/com.fgl27.twitch.PlayerActivity}" drawable="twitch" />
+    <!-- Tubi -->
+    <item component="ComponentInfo{com.tubitv/com.tubitv.activities.MainActivity}" drawable="tubi" />
+    <!-- Plex -->
+    <item component="ComponentInfo{com.plexapp.android/com.plexapp.plex.activities.SplashActivity}" drawable="plex" />
+    <!-- Jellyfin -->
+    <item component="ComponentInfo{org.jellyfin.androidtv/org.jellyfin.androidtv.ui.startup.StartupActivity}" drawable="jellyfin" />
+    <item component="ComponentInfo{org.jellyfin.mobile/org.jellyfin.mobile.MainActivity}" drawable="jellyfin" />
+    <!-- Emby -->
+    <item component="ComponentInfo{tv.emby.embyatv/tv.emby.embyatv.startup.StartupActivity}" drawable="emby" />
+    <item component="ComponentInfo{com.mb.android/com.mb.android.MainActivity}" drawable="emby" />
+    <!-- Kodi -->
+    <item component="ComponentInfo{org.xbmc.kodi/org.xbmc.kodi.Splash}" drawable="kodi" />
+    <!-- VLC -->
+    <item component="ComponentInfo{org.videolan.vlc/org.videolan.vlc.StartActivity}" drawable="vlc" />
+    <item component="ComponentInfo{org.videolan.vlc/org.videolan.vlc.gui.MainActivity}" drawable="vlc" />
+    <!-- Stremio -->
+    <item component="ComponentInfo{com.stremio.one/com.stremio.tv.MainActivity}" drawable="stremio" />
+    <item component="ComponentInfo{com.stremio.one/com.stremio.common.ui.SplashActivity}" drawable="stremio" />
+    <!-- SmartTube -->
+    <item component="ComponentInfo{org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity}" drawable="smarttube" />
+    <item component="ComponentInfo{org.smarttube.beta/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity}" drawable="smarttube" />
+    <item component="ComponentInfo{com.teamsmart.videomanager.tv/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity}" drawable="smarttube" />
+    <!-- Nova Video -->
+    <item component="ComponentInfo{org.courville.nova/com.archos.mediacenter.video.browser.MainActivity}" drawable="nova_video" />
+    <!-- TiviMate -->
+    <item component="ComponentInfo{ar.tvplayer.tv/ar.tvplayer.tv.ui.MainActivity}" drawable="tivimate" />
+    <!-- Just Player -->
+    <item component="ComponentInfo{com.brouken.player/com.brouken.player.PlayerActivity}" drawable="just_player" />
+    <!-- Settings -->
+    <item component="ComponentInfo{com.android.tv.settings/com.android.tv.settings.MainSettings}" drawable="settings" />
+    <item component="ComponentInfo{com.android.settings/com.android.settings.Settings}" drawable="settings" />
+    <!-- Play Store -->
+    <item component="ComponentInfo{com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity}" drawable="play_store" />
+    <item component="ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity}" drawable="play_store" />
+    <!-- Files -->
+    <item component="ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.FilesActivity}" drawable="files" />
+    <item component="ComponentInfo{com.android.documentsui/com.android.documentsui.files.FilesActivity}" drawable="files" />
+    <item component="ComponentInfo{pl.solidexplorer2/pl.solidexplorer.SolidExplorer}" drawable="files" />
+    <item component="ComponentInfo{com.cxinventor.file.explorer/com.alphainventor.filemanager.activity.MainActivity}" drawable="files" />
+    <!-- TV Browser -->
+    <item component="ComponentInfo{com.phlox.tvwebbrowser/com.phlox.tvwebbrowser.activity.main.MainActivity}" drawable="tv_browser" />
+    <item component="ComponentInfo{com.android.chrome/com.google.android.apps.chrome.Main}" drawable="tv_browser" />
+    <!-- Cast -->
+    <item component="ComponentInfo{com.google.android.apps.mediashell/com.google.android.apps.mediashell.settings.CastSettingsActivity}" drawable="cast" />
+    <!-- Downloader -->
+    <item component="ComponentInfo{com.esaba.downloader/com.esaba.downloader.MainActivity}" drawable="downloader" />
+    <!-- Send Files -->
+    <item component="ComponentInfo{com.yablio.sendfilestotv/com.yablio.sendfilestotv.MainActivity}" drawable="send_files" />
+    <!-- LocalSend -->
+    <item component="ComponentInfo{org.localsend.localsend_app/org.localsend.localsend_app.MainActivity}" drawable="localsend" />
+    <!-- Tailscale -->
+    <item component="ComponentInfo{com.tailscale.ipn/com.tailscale.ipn.MainActivity}" drawable="tailscale" />
+    <!-- Aerial Views -->
+    <item component="ComponentInfo{com.neilturner.aerialviews/com.neilturner.aerialviews.ui.MainActivity}" drawable="aerial_views" />
+    <!-- Live TV -->
+    <item component="ComponentInfo{com.google.android.tv/com.android.tv.MainActivity}" drawable="live_tv" />
+    <item component="ComponentInfo{com.android.tv/com.android.tv.MainActivity}" drawable="live_tv" />
+    <!-- Spotify -->
+    <item component="ComponentInfo{com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity}" drawable="spotify" />
+    <item component="ComponentInfo{com.spotify.music/com.spotify.music.MainActivity}" drawable="spotify" />
+    <!-- YT Music -->
+    <item component="ComponentInfo{com.google.android.youtube.tvmusic/com.google.android.apps.youtube.tvmusic.activity.MainActivity}" drawable="youtube_music" />
+    <item component="ComponentInfo{com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}" drawable="youtube_music" />
+    <!-- Tidal -->
+    <item component="ComponentInfo{com.aspiro.tidal/com.aspiro.wamp.LoginFragmentActivity}" drawable="tidal" />
+    <item component="ComponentInfo{com.aspiro.tidal/com.aspiro.tidal.tv.MainActivity}" drawable="tidal" />
+    <!-- Apple Music -->
+    <item component="ComponentInfo{com.apple.android.music/com.apple.android.music.common.activities.SplashActivity}" drawable="apple_music" />
+    <!-- SoundCloud -->
+    <item component="ComponentInfo{com.soundcloud.android/com.soundcloud.android.main.LauncherActivity}" drawable="soundcloud" />
+    <!-- Steam Link -->
+    <item component="ComponentInfo{com.valvesoftware.steamlink/com.valvesoftware.steamlink.SteamShellActivity}" drawable="steam_link" />
+    <!-- RetroArch -->
+    <item component="ComponentInfo{com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture}" drawable="retroarch" />
+    <item component="ComponentInfo{com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture}" drawable="retroarch" />
+    <!-- Moonlight -->
+    <item component="ComponentInfo{com.limelight/com.limelight.PcView}" drawable="moonlight" />
+    <!-- GeForce NOW -->
+    <item component="ComponentInfo{com.nvidia.geforcenow/com.nvidia.geforcenow.MainActivity}" drawable="geforce_now" />
+    <!-- PPSSPP -->
+    <item component="ComponentInfo{org.ppsspp.ppsspp/org.ppsspp.ppsspp.PpssppActivity}" drawable="ppsspp" />
+    <!-- JioHotstar -->
+    <item component="ComponentInfo{in.startv.hotstar/com.hotstar.MainActivity}" drawable="jiohotstar" />
+    <item component="ComponentInfo{in.startv.hotstar/in.startv.hotstar.rocky.splash.SplashActivity}" drawable="jiohotstar" />
+    <!-- SonyLIV -->
+    <item component="ComponentInfo{com.sonyliv/com.sonyliv.ui.splash.SplashActivity}" drawable="sonyliv" />
+    <!-- ZEE5 -->
+    <item component="ComponentInfo{com.graymatrix.did/com.zee5.presentation.splash.SplashActivity}" drawable="zee5" />
+    <item component="ComponentInfo{com.graymatrix.did/com.graymatrix.did.MainActivity}" drawable="zee5" />
+    <!-- MX Player -->
+    <item component="ComponentInfo{com.mxtech.videoplayer.television/com.mxtech.videoplayer.television.ui.MainActivity}" drawable="mx_player" />
+    <item component="ComponentInfo{com.mxtech.videoplayer.ad/com.mxtech.videoplayer.ad.ActivityWelcomeMX}" drawable="mx_player" />
+    <!-- Sun NXT -->
+    <item component="ComponentInfo{com.suntv.sunnxt/com.suntv.sunnxt.MainActivity}" drawable="sun_nxt" />
+    <!-- JioTV+ -->
+    <item component="ComponentInfo{com.jio.media.jiotvplus/com.jio.media.jiotvplus.MainActivity}" drawable="jiotv_plus" />
+    <item component="ComponentInfo{com.jio.media.stb.ondemand.patchwall/com.jio.media.stb.ondemand.patchwall.MainActivity}" drawable="jiotv_plus" />
+    <!-- Aha -->
+    <item component="ComponentInfo{ahaflix.tv/ahaflix.tv.MainActivity}" drawable="aha" />
+    <!-- Hoichoi -->
+    <item component="ComponentInfo{com.viewlift.hoichoi/com.viewlift.hoichoi.MainActivity}" drawable="hoichoi" />
+    <!-- Discovery+ -->
+    <item component="ComponentInfo{com.discoveryplus.tv.android/com.discovery.plus.MainActivity}" drawable="discovery_plus" />
+    <item component="ComponentInfo{com.discovery.discoveryplus.mobile/com.discovery.discoveryplus.mobile.MainActivity}" drawable="discovery_plus" />
+</resources>

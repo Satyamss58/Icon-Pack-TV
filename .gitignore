@@ -1,0 +1,19 @@
+# Android / Gradle build outputs
+build/
+app/build/
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# Keystores & secrets
+*.keystore
+*.jks
+
+# Built APKs (keep releases on GitHub Releases or build via tools/build_apks.sh)
+dist/
+
+# Python cache
+__pycache__/
+*.pyc
+tools/_preview_*.png

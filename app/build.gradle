@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.slatetv.iconpack'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.slatetv.iconpack'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    flavorDimensions += 'shape'
+    productFlavors {
+        banners {
+            dimension 'shape'
+            applicationId 'dev.slatetv.iconpack'
+            resValue 'string', 'app_name', 'Slate TV Icons'
+            resValue 'string', 'pack_variant', '16:9 Banners'
+            buildConfigField 'boolean', 'IS_BANNER_VARIANT', 'true'
+        }
+        square {
+            dimension 'shape'
+            applicationId 'dev.slatetv.iconpack.square'
+            resValue 'string', 'app_name', 'Slate TV Icons (Square)'
+            resValue 'string', 'pack_variant', '1:1 Square Icons'
+            buildConfigField 'boolean', 'IS_BANNER_VARIANT', 'false'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
