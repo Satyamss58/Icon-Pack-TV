@@ -221,6 +221,7 @@ public class AppPickerActivity extends Activity {
             options.add("Pick from Uploaded Custom Images (" + customAssets.size() + ")");
         }
         options.add("Upload New Image via Phone QR Code...");
+        options.add("Scan Downloads/SlateTVIcons/ for Custom Images");
         if (basic != null) {
             boolean enabled = store.isBasicEnabled(basic.drawable);
             options.add(enabled
@@ -240,6 +241,21 @@ public class AppPickerActivity extends Activity {
                         showBuiltinPicker(app);
                     } else if (choice.startsWith("Pick from Uploaded")) {
                         showCustomPicker(app, customAssets);
+                    } else if (choice.startsWith("Scan Downloads")) {
+                        Toast.makeText(this, "Scanning Downloads/SlateTVIcons/...", Toast.LENGTH_SHORT).show();
+                        new Thread(() -> {
+                            int imported = store.importLeftoverAssetsFromDownloads();
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                Toast.makeText(this,
+                                        imported > 0
+                                                ? ("Imported " + imported + " image(s) from Downloads!")
+                                                : "No new images found in Downloads/SlateTVIcons/",
+                                        Toast.LENGTH_SHORT).show();
+                                List<AppStore.CustomAsset> refreshed = store.getCustomAssets(mode);
+                                if (!refreshed.isEmpty()) showCustomPicker(app, refreshed);
+                            });
+                        }).start();
                     } else if (choice.startsWith("Upload New")) {
                         UploadQrDialog.show(this, store, backupManager, mode,
                                 app.packageName, app.label, false,
@@ -247,11 +263,11 @@ public class AppPickerActivity extends Activity {
                                     @Override
                                     public void onAssetUploaded(AppStore.CustomAsset asset, String pkg) {
                                         String effectiveType = (asset != null && asset.type != null) ? asset.type : mode;
-                                        store.exportCustomForApp(effectiveType, app.packageName, asset.id);
+                                        String savedPath = store.exportCustomForApp(effectiveType, app.packageName, asset.id);
                                         store.exportCustomAppfilterToDownloads();
                                         renderApps();
                                         showHowToApplyDialog(app, asset.displayName,
-                                                "Downloads/SlateTVIcons/" + (AppStore.TYPE_BANNER.equals(effectiveType) ? "banners" : "icons") + "/");
+                                                savedPath != null ? savedPath : ("Downloads/SlateTVIcons/" + (AppStore.TYPE_BANNER.equals(effectiveType) ? "banners" : "icons") + "/" + asset.fileName));
                                     }
 
                                     @Override
@@ -313,7 +329,8 @@ public class AppPickerActivity extends Activity {
     private void showCustomPicker(AppStore.InstalledApp targetApp, List<AppStore.CustomAsset> assets) {
         String[] labels = new String[assets.size()];
         for (int i = 0; i < assets.size(); i++) {
-            labels[i] = assets.get(i).displayName;
+            AppStore.CustomAsset a = assets.get(i);
+            labels[i] = a.displayName + "  (" + a.fileName + ")";
         }
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Choose Custom Image for " + targetApp.label)
@@ -324,7 +341,7 @@ public class AppPickerActivity extends Activity {
                     store.exportCustomAppfilterToDownloads();
                     renderApps();
                     showHowToApplyDialog(targetApp, picked.displayName,
-                            exportedPath != null ? exportedPath : "Downloads/SlateTVIcons/");
+                            exportedPath != null ? exportedPath : ("Downloads/SlateTVIcons/" + (AppStore.TYPE_BANNER.equals(mode) ? "banners" : "icons") + "/" + picked.fileName));
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

@@ -104,13 +104,31 @@ public final class AppStore {
         public final String id;
         public final String type; // TYPE_ICON or TYPE_BANNER
         public final String displayName;
+        public final String fileName;
         public final long createdAt;
 
-        CustomAsset(String id, String type, String displayName, long createdAt) {
+        CustomAsset(String id, String type, String displayName, String fileName, long createdAt) {
             this.id = id;
             this.type = type;
             this.displayName = displayName;
+            this.fileName = (fileName != null && !fileName.isEmpty()) ? fileName : (id + ".png");
             this.createdAt = createdAt;
+        }
+    }
+
+    public static final class SaveResult {
+        public final boolean ok;
+        public final boolean conflict;
+        public final String error;
+        public final CustomAsset asset;
+        public final String downloadsPath;
+
+        SaveResult(boolean ok, boolean conflict, String error, CustomAsset asset, String downloadsPath) {
+            this.ok = ok;
+            this.conflict = conflict;
+            this.error = error;
+            this.asset = asset;
+            this.downloadsPath = downloadsPath;
         }
     }
 
@@ -205,46 +223,156 @@ public final class AppStore {
         return clean.isEmpty() ? "item" : clean;
     }
 
-    /** Decode, fit/scale cleanly, store internally, and mirror to Downloads/SlateTVIcons/. */
-    public CustomAsset saveCustomImage(byte[] imageBytes, String type, String label, String targetPkg) {
+    /** Sanitize a user-entered image name for safe cross-platform filenames while preserving case & spaces. */
+    public static String cleanDisplayName(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        // Strip trailing image extension if user typed one (e.g. Netflix.png -> Netflix)
+        String lower = s.toLowerCase(java.util.Locale.US);
+        if (lower.endsWith(".png")) s = s.substring(0, s.length() - 4).trim();
+        else if (lower.endsWith(".jpg")) s = s.substring(0, s.length() - 4).trim();
+        else if (lower.endsWith(".jpeg")) s = s.substring(0, s.length() - 5).trim();
+        else if (lower.endsWith(".webp")) s = s.substring(0, s.length() - 5).trim();
+        s = s.replaceAll("[\\\\/:*?\"<>|]", "").replaceAll("\\s+", " ").trim();
+        while (s.startsWith(".") || s.endsWith(".")) {
+            if (s.startsWith(".")) s = s.substring(1).trim();
+            if (s.endsWith(".")) s = s.substring(0, s.length() - 1).trim();
+        }
+        if (s.length() > 48) s = s.substring(0, 48).trim();
+        return s;
+    }
+
+    public static String exactFileNameFor(String cleanName) {
+        return cleanName + ".png";
+    }
+
+    /** Check case-insensitively whether an image with this name already exists in app storage or Downloads/SlateTVIcons/<type>/. */
+    public boolean hasCustomNameConflict(String type, String rawName) {
+        String clean = cleanDisplayName(rawName);
+        if (clean.isEmpty()) return false;
+        String id = sanitizeId(clean);
+        String targetBaseLower = clean.toLowerCase(java.util.Locale.US);
+        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+
+        // 1. Check internal custom storage metadata & file
+        if (getCustomFile(type, id).exists()) return true;
+        for (CustomAsset a : getCustomAssets(type)) {
+            if (a.id.equalsIgnoreCase(id)
+                    || a.displayName.equalsIgnoreCase(clean)
+                    || stripExt(a.fileName).equalsIgnoreCase(targetBaseLower)) {
+                return true;
+            }
+        }
+
+        // 2. Check MediaStore Downloads/SlateTVIcons/<icons|banners>/
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                ContentResolver cr = context.getContentResolver();
+                String[] proj = {MediaStore.Downloads.DISPLAY_NAME};
+                String rel = Environment.DIRECTORY_DOWNLOADS + "/SlateTVIcons/" + sub + "/";
+                try (android.database.Cursor c = cr.query(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, proj,
+                        MediaStore.Downloads.RELATIVE_PATH + "=?",
+                        new String[]{rel}, null)) {
+                    if (c != null) {
+                        while (c.moveToNext()) {
+                            String name = c.getString(0);
+                            if (name != null && isSupportedImageName(name)
+                                    && stripExt(name).equalsIgnoreCase(targetBaseLower)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        // 3. Check direct Downloads/SlateTVIcons/<icons|banners>/ folder
+        try {
+            File dir = new File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS), "SlateTVIcons/" + sub);
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f.isFile() && isSupportedImageName(f.getName())
+                            && stripExt(f.getName()).equalsIgnoreCase(targetBaseLower)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isSupportedImageName(String name) {
+        String l = name.toLowerCase(java.util.Locale.US);
+        return l.endsWith(".png") || l.endsWith(".jpg") || l.endsWith(".jpeg") || l.endsWith(".webp");
+    }
+
+    private static String stripExt(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    /** Decode, normalize, reject duplicates, store internally, and mirror to Downloads/SlateTVIcons/<type>/<ExactName>.png. */
+    public SaveResult saveCustomImageDetailed(byte[] imageBytes, String type, String label, String targetPkg) {
+        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+        String cleanName = cleanDisplayName(label);
+        if (cleanName.isEmpty()) {
+            return new SaveResult(false, false,
+                    "Please enter a name for this image (e.g. Netflix).", null, null);
+        }
+        String fileName = exactFileNameFor(cleanName);
+        if (hasCustomNameConflict(type, cleanName)) {
+            return new SaveResult(false, true,
+                    "File \"" + fileName + "\" already exists in " + sub + " folder. Choose a different name.",
+                    null, null);
+        }
+
         Bitmap src = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
-        if (src == null) return null;
+        if (src == null) {
+            return new SaveResult(false, false,
+                    "Unsupported image. Use PNG, JPG, or WebP.", null, null);
+        }
 
         int targetW = TYPE_BANNER.equals(type) ? 640 : 512;
         int targetH = TYPE_BANNER.equals(type) ? 360 : 512;
         Bitmap normalized = normalizeBitmap(src, targetW, targetH, TYPE_BANNER.equals(type));
         if (normalized != src) src.recycle();
 
-        String baseName = (label != null && !label.trim().isEmpty())
-                ? label.trim()
-                : (targetPkg != null && !targetPkg.trim().isEmpty() ? targetPkg.trim() : "Custom");
-        String id = sanitizeId(baseName) + "_" + (System.currentTimeMillis() % 100000);
-
+        String id = sanitizeId(cleanName);
         File outFile = getCustomFile(type, id);
         try (FileOutputStream fos = new FileOutputStream(outFile)) {
             normalized.compress(Bitmap.CompressFormat.PNG, 100, fos);
         } catch (Exception e) {
             normalized.recycle();
-            return null;
+            return new SaveResult(false, false, "Could not save image: " + e.getMessage(), null, null);
         }
 
-        // Mirror to Downloads/SlateTVIcons/<icons|banners>/ for launcher pickers
-        mirrorBitmapToDownloads(normalized, type, id + ".png");
+        // Mirror to Downloads/SlateTVIcons/<icons|banners>/<ExactName>.png
+        boolean mirrored = mirrorBitmapToDownloads(normalized, type, fileName);
         normalized.recycle();
 
-        CustomAsset asset = new CustomAsset(id, type, baseName, System.currentTimeMillis());
+        CustomAsset asset = new CustomAsset(id, type, cleanName, fileName, System.currentTimeMillis());
         addCustomAssetMeta(asset);
 
         if (targetPkg != null && !targetPkg.trim().isEmpty()) {
             setOverride(type, targetPkg.trim(), "custom:" + id);
         }
-        return asset;
+        String dlPath = mirrored ? ("Downloads/SlateTVIcons/" + sub + "/" + fileName) : null;
+        return new SaveResult(true, false, null, asset, dlPath);
+    }
+
+    public CustomAsset saveCustomImage(byte[] imageBytes, String type, String label, String targetPkg) {
+        return saveCustomImageDetailed(imageBytes, type, label, targetPkg).asset;
     }
 
     private Bitmap normalizeBitmap(Bitmap src, int targetW, int targetH, boolean isBanner) {
         Bitmap out = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        c.drawColor(isBanner ? Color.parseColor("#141821") : Color.TRANSPARENT);
+        c.drawColor(Color.TRANSPARENT);
 
         float srcAspect = (float) src.getWidth() / Math.max(1, src.getHeight());
         float dstAspect = (float) targetW / targetH;
@@ -289,17 +417,28 @@ public final class AppStore {
         return ok;
     }
 
-    /** Export a previously uploaded custom PNG into Downloads/SlateTVIcons/ named for the target app. */
+    /** Return exact Downloads/SlateTVIcons/<type>/<fileName> path (ensuring file exists in Downloads without messy duplicate names). */
     public String exportCustomForApp(String type, String packageName, String customId) {
+        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+        String exactName = sanitizeId(customId) + ".png";
+        for (CustomAsset a : getCustomAssets(type)) {
+            if (a.id.equals(customId)) {
+                exactName = a.fileName;
+                break;
+            }
+        }
+        File direct = new File(Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS), "SlateTVIcons/" + sub + "/" + exactName);
+        if (direct.exists() && direct.length() > 0) {
+            return "Downloads/SlateTVIcons/" + sub + "/" + exactName;
+        }
         File src = getCustomFile(type, customId);
         if (!src.exists()) return null;
         Bitmap bmp = BitmapFactory.decodeFile(src.getAbsolutePath());
         if (bmp == null) return null;
-        String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
-        String fileName = sanitizeId(packageName) + "_custom_" + sanitizeId(customId) + ".png";
-        boolean ok = mirrorBitmapToDownloads(bmp, type, fileName);
+        boolean ok = mirrorBitmapToDownloads(bmp, type, exactName);
         bmp.recycle();
-        return ok ? ("Downloads/SlateTVIcons/" + sub + "/" + fileName) : null;
+        return ok ? ("Downloads/SlateTVIcons/" + sub + "/" + exactName) : null;
     }
 
     public boolean mirrorBitmapToDownloads(Bitmap bmp, String type, String fileName) {
@@ -307,10 +446,11 @@ public final class AppStore {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentResolver cr = context.getContentResolver();
+                String rel = Environment.DIRECTORY_DOWNLOADS + "/SlateTVIcons/" + sub;
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
                 cv.put(MediaStore.Downloads.MIME_TYPE, "image/png");
-                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SlateTVIcons/" + sub);
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, rel);
                 Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                 if (uri == null) return false;
                 try (OutputStream os = cr.openOutputStream(uri)) {
@@ -337,11 +477,39 @@ public final class AppStore {
             obj.put("id", asset.id);
             obj.put("type", asset.type);
             obj.put("name", asset.displayName);
+            obj.put("fileName", asset.fileName);
             obj.put("createdAt", asset.createdAt);
             arr.put(obj);
             prefs.edit().putString(KEY_CUSTOM_META, arr.toString()).apply();
         } catch (Exception ignored) {
         }
+    }
+
+    public void deleteCustomAsset(CustomAsset asset) {
+        if (asset == null) return;
+        File f = getCustomFile(asset.type, asset.id);
+        if (f.exists()) f.delete();
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_CUSTOM_META, "[]"));
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                boolean match = asset.id.equals(o.optString("id"))
+                        && asset.type.equals(o.optString("type", TYPE_ICON));
+                if (!match) next.put(o);
+            }
+            prefs.edit().putString(KEY_CUSTOM_META, next.toString()).apply();
+        } catch (Exception ignored) {
+        }
+        // Clear any override referencing this deleted asset
+        Map<String, String> ovs = getOverrides(asset.type);
+        String needle = "custom:" + asset.id;
+        for (Map.Entry<String, String> e : new ArrayList<>(ovs.entrySet())) {
+            if (needle.equals(e.getValue())) {
+                setOverride(asset.type, e.getKey(), null);
+            }
+        }
+        SlatePackProvider.notifyPackUpdated(context);
     }
 
     public List<CustomAsset> getCustomAssets(String type) {
@@ -354,7 +522,9 @@ public final class AppStore {
                 if (type == null || type.equals(t)) {
                     String id = o.getString("id");
                     if (getCustomFile(t, id).exists()) {
-                        list.add(new CustomAsset(id, t, o.optString("name", id), o.optLong("createdAt", 0)));
+                        String name = o.optString("name", id);
+                        String fn = o.optString("fileName", id + ".png");
+                        list.add(new CustomAsset(id, t, name, fn, o.optLong("createdAt", 0)));
                     }
                 }
             }
@@ -664,13 +834,10 @@ public final class AppStore {
     }
 
     private boolean importSingleLeftover(String type, String fileName, File directFile, Uri mediaUri) {
-        String lower = fileName.toLowerCase(java.util.Locale.US);
-        if (!(lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp"))) {
-            return false;
-        }
-        int dot = fileName.lastIndexOf('.');
-        String base = dot > 0 ? fileName.substring(0, dot) : fileName;
-        String id = sanitizeId(base);
+        if (!isSupportedImageName(fileName)) return false;
+        String cleanName = cleanDisplayName(fileName);
+        if (cleanName.isEmpty()) return false;
+        String id = sanitizeId(cleanName);
         File target = getCustomFile(type, id);
         if (target.exists() || hasCustomAssetId(id)) return false;
 
@@ -687,9 +854,8 @@ public final class AppStore {
             try (FileOutputStream fos = new FileOutputStream(target)) {
                 src.compress(Bitmap.CompressFormat.PNG, 100, fos);
             }
-            String display = base.replace('_', ' ').trim();
-            if (display.isEmpty()) display = id;
-            addCustomAssetMeta(new CustomAsset(id, type, display, System.currentTimeMillis()));
+            String exactFn = stripExt(fileName) + ".png";
+            addCustomAssetMeta(new CustomAsset(id, type, cleanName, exactFn, System.currentTimeMillis()));
             return true;
         } catch (Exception e) {
             if (target.exists()) target.delete();

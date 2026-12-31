@@ -44,11 +44,12 @@ public final class UploadQrDialog {
                 new LocalUploadServer.Callback() {
                     @Override
                     public void onImageUploaded(AppStore.CustomAsset asset, String pkg) {
+                        String sub = AppStore.TYPE_BANNER.equals(asset.type) ? "banners" : "icons";
                         if (liveStatusRef[0] != null) {
-                            liveStatusRef[0].setText("✓  Uploaded \"" + asset.displayName + "\" (saved to Downloads/SlateTVIcons/)");
+                            liveStatusRef[0].setText("✓  Saved \"" + asset.fileName + "\" → Downloads/SlateTVIcons/" + sub + "/");
                             liveStatusRef[0].setTextColor(Color.parseColor("#38BDF8"));
                         }
-                        Toast.makeText(activity, "Received \"" + asset.displayName + "\" from phone!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "Saved \"" + asset.fileName + "\" to " + sub + "!", Toast.LENGTH_SHORT).show();
                         if (listener != null) listener.onAssetUploaded(asset, pkg);
                     }
 

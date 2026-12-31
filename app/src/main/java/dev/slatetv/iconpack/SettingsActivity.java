@@ -373,10 +373,12 @@ public class SettingsActivity extends Activity {
                                     if (!isUiAlive()) return;
                                     backupSub.setText(backupSummary());
                                     List<UiHelpers.DialogButton> btns = new ArrayList<>();
+                                    btns.add(new UiHelpers.DialogButton("View Library", false,
+                                            () -> startActivity(new Intent(this, CustomLibraryActivity.class))));
                                     btns.add(new UiHelpers.DialogButton("OK", true, null));
                                     UiHelpers.showTvMessage(this, "Downloads Scan Complete",
                                             count > 0
-                                                    ? ("Imported " + count + " leftover custom image(s) from Downloads/SlateTVIcons/ into this app.")
+                                                    ? ("Imported " + count + " leftover custom image(s) with their exact names from Downloads/SlateTVIcons/ into this app.")
                                                     : "No new leftover images were found in Downloads/SlateTVIcons/icons or /banners.\n\nIf you saved a full backup ZIP earlier, choose \"Browse Downloads for Backup ZIP...\" instead.",
                                             btns);
                                 });

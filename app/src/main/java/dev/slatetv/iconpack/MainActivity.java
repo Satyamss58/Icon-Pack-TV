@@ -188,72 +188,45 @@ public class MainActivity extends Activity {
         );
         body.addView(row2);
 
-        // Section 3: UPLOAD SPECIFIC ICON / BANNER
-        LinearLayout uploadCard = new LinearLayout(this);
-        uploadCard.setOrientation(LinearLayout.HORIZONTAL);
-        uploadCard.setGravity(Gravity.CENTER_VERTICAL);
-        uploadCard.setBackgroundResource(R.drawable.card_bg);
-        uploadCard.setPadding(UiHelpers.dp(this, 20), UiHelpers.dp(this, 18),
-                UiHelpers.dp(this, 20), UiHelpers.dp(this, 18));
-        uploadCard.setFocusable(true);
-        uploadCard.setClickable(true);
-        UiHelpers.attachFocusScale(uploadCard, 1.02f);
-        uploadCard.setOnClickListener(v -> UploadQrDialog.show(
-                this, store, backupManager, store.getLastBasicType(), "", "", false,
-                new UploadQrDialog.Listener() {
-                    @Override
-                    public void onAssetUploaded(AppStore.CustomAsset asset, String targetPkg) {
-                        updateStats();
-                    }
-
-                    @Override
-                    public void onBackupRestored(BackupManager.RestoreResult result) {
-                        updateStats();
-                    }
-                }
-        ));
-
-        TextView badge3 = numberBadge("3", "#F43F5E");
-        LinearLayout.LayoutParams b3lp = new LinearLayout.LayoutParams(
-                UiHelpers.dp(this, 30), UiHelpers.dp(this, 30));
-        b3lp.rightMargin = UiHelpers.dp(this, 14);
-        uploadCard.addView(badge3, b3lp);
-
-        ImageView upIcon = new ImageView(this);
-        upIcon.setImageResource(R.drawable.ic_qr_upload);
-        LinearLayout.LayoutParams uilp = new LinearLayout.LayoutParams(
-                UiHelpers.dp(this, 34), UiHelpers.dp(this, 34));
-        uilp.rightMargin = UiHelpers.dp(this, 16);
-        uploadCard.addView(upIcon, uilp);
-
-        LinearLayout upText = new LinearLayout(this);
-        upText.setOrientation(LinearLayout.VERTICAL);
-        TextView upTitle = new TextView(this);
-        upTitle.setText("UPLOAD SPECIFIC ICON / BANNER");
-        upTitle.setTextColor(getColor(R.color.text_primary));
-        upTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        upTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        upText.addView(upTitle);
-
-        TextView upSub = new TextView(this);
-        upSub.setText("Open QR code & local Wi-Fi link to upload any custom image straight from your phone");
-        upSub.setTextColor(getColor(R.color.text_muted));
-        upSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        upSub.setPadding(0, UiHelpers.dp(this, 2), 0, 0);
-        upText.addView(upSub);
-        uploadCard.addView(upText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView upArrow = new TextView(this);
-        upArrow.setText("QR  ›");
-        upArrow.setTextColor(Color.parseColor("#38BDF8"));
-        upArrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        upArrow.setTypeface(Typeface.DEFAULT_BOLD);
-        uploadCard.addView(upArrow);
-
-        LinearLayout.LayoutParams uclp = new LinearLayout.LayoutParams(
+        // Section 3: UPLOAD SPECIFIC ICON / BANNER + CUSTOM LIBRARY
+        LinearLayout sec3 = sectionHeader("3", "UPLOAD & CUSTOM LIBRARY",
+                "Upload named images via QR or view all saved files in Downloads/SlateTVIcons/");
+        LinearLayout.LayoutParams s3lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        uclp.topMargin = UiHelpers.dp(this, 20);
-        body.addView(uploadCard, uclp);
+        s3lp.topMargin = UiHelpers.dp(this, 20);
+        body.addView(sec3, s3lp);
+
+        LinearLayout row3 = twoColRow();
+        addTwoColChildren(row3,
+                optionCard(
+                        "UPLOAD VIA QR",
+                        "Send a uniquely named PNG/JPG/WebP from your phone",
+                        "#F43F5E",
+                        R.drawable.ic_qr_upload,
+                        v -> UploadQrDialog.show(
+                                this, store, backupManager, store.getLastBasicType(), "", "", false,
+                                new UploadQrDialog.Listener() {
+                                    @Override
+                                    public void onAssetUploaded(AppStore.CustomAsset asset, String targetPkg) {
+                                        updateStats();
+                                    }
+
+                                    @Override
+                                    public void onBackupRestored(BackupManager.RestoreResult result) {
+                                        updateStats();
+                                    }
+                                }
+                        )
+                ),
+                optionCard(
+                        "CUSTOM LIBRARY",
+                        "Browse & scan all Banners & Icons in Downloads/SlateTVIcons/",
+                        "#F59E0B",
+                        R.drawable.ic_grid_square,
+                        v -> startActivity(new Intent(this, CustomLibraryActivity.class))
+                )
+        );
+        body.addView(row3);
 
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));

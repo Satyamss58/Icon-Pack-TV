@@ -116,6 +116,11 @@
             android:exported="false"
             android:screenOrientation="landscape" />
 
+        <activity
+            android:name="dev.slatetv.iconpack.CustomLibraryActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
         <!-- Exported background provider so dual-format launchers pull Banners & Icons without opening our UI -->
         <provider
             android:name="dev.slatetv.iconpack.SlatePackProvider"

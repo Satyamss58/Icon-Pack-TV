@@ -175,17 +175,26 @@ public final class LocalUploadServer {
                         ? AppStore.TYPE_BANNER : AppStore.TYPE_ICON;
                 String label = params.getOrDefault("name", "");
                 String pkg = params.getOrDefault("pkg", "");
-                AppStore.CustomAsset asset = store.saveCustomImage(body, type, label, pkg);
-                if (asset == null) {
-                    sendResponse(out, 400, "application/json",
-                            "{\"ok\":false,\"error\":\"Unsupported image. Use PNG, JPG, or WebP.\"}".getBytes(StandardCharsets.UTF_8));
+                AppStore.SaveResult res = store.saveCustomImageDetailed(body, type, label, pkg);
+                if (!res.ok) {
+                    int errCode = res.conflict ? 409 : 400;
+                    String errJson = "{\"ok\":false,\"conflict\":" + res.conflict
+                            + ",\"error\":\"" + escapeJson(res.error) + "\"}";
+                    sendResponse(out, errCode, "application/json", errJson.getBytes(StandardCharsets.UTF_8));
                     return;
                 }
+                AppStore.CustomAsset asset = res.asset;
                 if (callback != null) {
                     mainHandler.post(() -> callback.onImageUploaded(asset, pkg));
                 }
+                String sub = AppStore.TYPE_BANNER.equals(type) ? "banners" : "icons";
+                String savedPath = res.downloadsPath != null
+                        ? res.downloadsPath
+                        : ("Downloads/SlateTVIcons/" + sub + "/" + asset.fileName);
                 String json = "{\"ok\":true,\"id\":\"" + escapeJson(asset.id)
                         + "\",\"name\":\"" + escapeJson(asset.displayName)
+                        + "\",\"fileName\":\"" + escapeJson(asset.fileName)
+                        + "\",\"path\":\"" + escapeJson(savedPath)
                         + "\",\"type\":\"" + type + "\"}";
                 sendResponse(out, 200, "application/json", json.getBytes(StandardCharsets.UTF_8));
                 return;
@@ -264,7 +273,7 @@ public final class LocalUploadServer {
     }
 
     private void sendResponse(OutputStream out, int code, String contentType, byte[] body, String extraHeaders) throws IOException {
-        String status = code == 200 ? "OK" : (code == 403 ? "Forbidden" : (code == 404 ? "Not Found" : "Bad Request"));
+        String status = code == 200 ? "OK" : (code == 403 ? "Forbidden" : (code == 404 ? "Not Found" : (code == 409 ? "Conflict" : "Bad Request")));
         String hdr = "HTTP/1.1 " + code + " " + status + "\r\n"
                 + "Content-Type: " + contentType + "\r\n"
                 + "Content-Length: " + body.length + "\r\n"
@@ -342,7 +351,7 @@ public final class LocalUploadServer {
                 + targetNote
                 + "<label>TV PIN</label><input id='pin' type='text' inputmode='numeric' maxlength='4' placeholder='4-digit PIN shown on TV' value='" + escapeHtml(safePin) + "'/>"
                 + "<label>Asset Type</label><select id='type'><option value='icon' " + iconSel + ">Square Icon (1:1 · 512×512)</option><option value='banner' " + bannerSel + ">Wide Banner (16:9 · 640×360)</option></select>"
-                + "<label>Name (optional)</label><input id='name' type='text' placeholder='e.g. JioHotstar Custom' value='" + escapeHtml(defaultAppName) + "'/>"
+                + "<label>Image Name (required · must be unique)</label><input id='name' type='text' required placeholder='e.g. Netflix' value='" + escapeHtml(defaultAppName) + "'/>"
                 + "<label>Target Package (optional)</label><input id='pkg' type='text' placeholder='e.g. com.google.android.youtube.tv' value='" + escapeHtml(defaultPkg) + "'/>"
                 + "<div class='drop' onclick=\"document.getElementById('file').click()\">"
                 + "<div id='dropText'>Tap to select image (PNG / JPG / WebP)</div>"
@@ -357,16 +366,19 @@ public final class LocalUploadServer {
                 + "</div><script>"
                 + "let selFile=null;"
                 + "function onFile(el){selFile=el.files[0];if(!selFile)return;document.getElementById('dropText').textContent=selFile.name;"
+                + "const nm=document.getElementById('name');if(!nm.value.trim()){nm.value=selFile.name.replace(/\\.[^/.]+$/,'').trim();}"
                 + "const r=new FileReader();r.onload=e=>{const im=document.getElementById('preview');im.src=e.target.result;im.style.display='inline-block';};r.readAsDataURL(selFile);}"
                 + "function setSt(msg,cls){const s=document.getElementById('status');s.className=cls||'';s.textContent=msg;}"
                 + "async function uploadImg(){const pin=document.getElementById('pin').value.trim();if(!pin){setSt('Enter the 4-digit PIN from your TV','err');return;}"
+                + "const imgName=document.getElementById('name').value.trim();"
+                + "if(!imgName){setSt('Please enter a unique name for this image (e.g. Netflix)','err');document.getElementById('name').focus();return;}"
                 + "if(!selFile){setSt('Select an image first','err');return;}"
                 + "const btn=document.getElementById('uploadBtn');btn.disabled=true;setSt('Uploading to TV...','');"
                 + "const q='?pin='+encodeURIComponent(pin)+'&type='+encodeURIComponent(document.getElementById('type').value)"
-                + "+'&name='+encodeURIComponent(document.getElementById('name').value.trim())"
+                + "+'&name='+encodeURIComponent(imgName)"
                 + "+'&pkg='+encodeURIComponent(document.getElementById('pkg').value.trim());"
                 + "try{const resp=await fetch('/upload'+q,{method:'POST',headers:{'Content-Type':selFile.type||'application/octet-stream'},body:selFile});"
-                + "const data=await resp.json();if(data.ok){setSt('Uploaded \"'+data.name+'\" to TV!','ok');}else{setSt(data.error||'Upload failed','err');}}"
+                + "const data=await resp.json();if(data.ok){setSt('Saved \"'+data.fileName+'\" to '+data.path,'ok');}else{setSt(data.error||'Upload failed','err');}}"
                 + "catch(e){setSt('Connection failed — check same Wi-Fi','err');}btn.disabled=false;}"
                 + "function downloadBackup(){const pin=document.getElementById('pin').value.trim();if(!pin){setSt('Enter PIN first','err');return;}location.href='/backup?pin='+encodeURIComponent(pin);}"
                 + "async function restoreZip(el){const f=el.files[0];if(!f)return;const pin=document.getElementById('pin').value.trim();if(!pin){setSt('Enter PIN first','err');return;}"
