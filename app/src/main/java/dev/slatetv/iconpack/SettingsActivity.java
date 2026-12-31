@@ -6,7 +6,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -15,18 +17,25 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Screen 4: Settings screen matching the user's exact 5-row vertical layout:
@@ -46,6 +55,7 @@ public class SettingsActivity extends Activity {
     private TextView formatSub;
     private TextView loginSub;
     private TextView backupSub;
+    private File pendingInstallApk;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +63,18 @@ public class SettingsActivity extends Activity {
         store = new AppStore(this);
         backupManager = new BackupManager(this, store);
         setContentView(buildUi());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pendingInstallApk != null && pendingInstallApk.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                File apk = pendingInstallApk;
+                pendingInstallApk = null;
+                launchApkInstaller(apk);
+            }
+        }
     }
 
     private View buildUi() {
@@ -124,7 +146,7 @@ public class SettingsActivity extends Activity {
 
         // 4. Update
         addRow(list, "Update",
-                "Check GitHub Releases for a newer version (current v" + BuildConfig.VERSION_NAME + ")",
+                "Download & install updates inside the app (current v" + BuildConfig.VERSION_NAME + ")",
                 R.drawable.ic_update, v -> checkForUpdates());
 
         // 5. Info
@@ -341,27 +363,107 @@ public class SettingsActivity extends Activity {
                 .show();
     }
 
+    private static class ApkAsset {
+        final String name;
+        final String downloadUrl;
+        final long sizeBytes;
+
+        ApkAsset(String name, String downloadUrl, long sizeBytes) {
+            this.name = name;
+            this.downloadUrl = downloadUrl;
+            this.sizeBytes = sizeBytes;
+        }
+    }
+
+    private ApkAsset pickApkAsset(JSONArray assets) {
+        if (assets == null) return null;
+        ApkAsset fallback = null;
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject a = assets.optJSONObject(i);
+            if (a == null) continue;
+            String name = a.optString("name", "");
+            String url = a.optString("browser_download_url", "");
+            long size = a.optLong("size", 0L);
+            if (url.isEmpty() || !name.toLowerCase(Locale.US).endsWith(".apk")) continue;
+            String lower = name.toLowerCase(Locale.US);
+            if (lower.startsWith("slate-tv-icons-") && !lower.contains("banners") && !lower.contains("square")) {
+                return new ApkAsset(name, url, size);
+            }
+            if (fallback == null) {
+                fallback = new ApkAsset(name, url, size);
+            }
+        }
+        return fallback;
+    }
+
+    private static String formatMb(long bytes) {
+        return String.format(Locale.US, "%.1f MB", Math.max(0L, bytes) / (1024.0 * 1024.0));
+    }
+
+    private static String sanitizeApkName(String name) {
+        String clean = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (!clean.toLowerCase(Locale.US).endsWith(".apk")) {
+            clean = clean + ".apk";
+        }
+        return clean;
+    }
+
+    private HttpURLConnection openFollowingRedirects(String startUrl, String acceptHeader,
+                                                     int connectTimeoutMs, int readTimeoutMs) throws Exception {
+        String current = startUrl;
+        for (int i = 0; i < 6; i++) {
+            URL url = new URL(current);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setRequestProperty("User-Agent", "SlateTVIcons/" + BuildConfig.VERSION_NAME);
+            if (acceptHeader != null && !acceptHeader.isEmpty()) {
+                conn.setRequestProperty("Accept", acceptHeader);
+            }
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_SEE_OTHER
+                    || code == 307
+                    || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new IllegalStateException("Redirect missing Location header");
+                }
+                current = new URL(url, loc).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new IllegalStateException("Too many redirects");
+    }
+
+    private boolean isUiAlive() {
+        return !isFinishing() && !isDestroyed();
+    }
+
     private void checkForUpdates() {
         Toast.makeText(this, "Checking GitHub Releases...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
-                URL url = new URL(RELEASES_API);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(6000);
-                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn = openFollowingRedirects(RELEASES_API, "application/vnd.github+json", 8000, 8000);
                 int code = conn.getResponseCode();
                 if (code == 404) {
-                    runOnUiThread(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                            .setTitle("Updates")
-                            .setMessage("No GitHub releases published yet.\n\nCurrent version: v"
-                                    + BuildConfig.VERSION_NAME + "\nRepo: github.com/Satyamss58/Icon-Pack-TV")
-                            .setPositiveButton("OK", null)
-                            .show());
+                    runOnUiThread(() -> {
+                        if (!isUiAlive()) return;
+                        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                .setTitle("Updates")
+                                .setMessage("No GitHub releases published yet.\n\nCurrent version: v"
+                                        + BuildConfig.VERSION_NAME + "\nRepo: github.com/Satyamss58/Icon-Pack-TV")
+                                .setPositiveButton("OK", null)
+                                .show();
+                    });
                     return;
                 }
-                if (code != 200) throw new IllegalStateException("HTTP " + code);
+                if (code != HttpURLConnection.HTTP_OK) throw new IllegalStateException("HTTP " + code);
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader r = new BufferedReader(
                         new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -372,37 +474,235 @@ public class SettingsActivity extends Activity {
                 String tag = rel.optString("tag_name", "v" + BuildConfig.VERSION_NAME);
                 String notes = rel.optString("body", "");
                 String htmlUrl = rel.optString("html_url", "https://github.com/Satyamss58/Icon-Pack-TV/releases");
+                ApkAsset apk = pickApkAsset(rel.optJSONArray("assets"));
                 String latestClean = tag.replaceFirst("^v", "");
                 boolean newer = !latestClean.equals(BuildConfig.VERSION_NAME) && isNewerVersion(latestClean, BuildConfig.VERSION_NAME);
 
                 runOnUiThread(() -> {
+                    if (!isUiAlive()) return;
+                    String sizeLine = (apk != null && apk.sizeBytes > 0)
+                            ? ("\nAPK: " + apk.name + " (" + formatMb(apk.sizeBytes) + ")")
+                            : (apk != null ? ("\nAPK: " + apk.name) : "\nNo APK file attached to this release.");
+                    String msg = newer
+                            ? ("Current: v" + BuildConfig.VERSION_NAME + "\nLatest: " + tag + sizeLine
+                                + (notes.isEmpty() ? "" : "\n\n" + notes))
+                            : ("You're running the latest version (v" + BuildConfig.VERSION_NAME + ")." + sizeLine);
+
                     AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                             .setTitle(newer ? ("Update Available: " + tag) : "Up to Date")
-                            .setMessage(newer
-                                    ? ("Current: v" + BuildConfig.VERSION_NAME + "\nLatest: " + tag
-                                        + (notes.isEmpty() ? "" : "\n\n" + notes))
-                                    : ("You're running the latest version (v" + BuildConfig.VERSION_NAME + ")."))
-                            .setPositiveButton("OK", null);
+                            .setMessage(msg);
                     if (newer) {
-                        b.setNeutralButton("Open Release", (d, w) -> {
-                            try {
-                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));
-                            } catch (Exception ignored) {
-                            }
-                        });
+                        if (apk != null) {
+                            b.setPositiveButton("Download & Install", (d, w) -> downloadAndInstallApk(apk, htmlUrl));
+                            b.setNeutralButton("Open Release", (d, w) -> openUrlSafely(htmlUrl));
+                        } else {
+                            b.setPositiveButton("Open Release", (d, w) -> openUrlSafely(htmlUrl));
+                        }
+                        b.setNegativeButton("Later", null);
+                    } else {
+                        b.setPositiveButton("OK", null);
+                        if (apk != null) {
+                            b.setNeutralButton("Reinstall", (d, w) -> downloadAndInstallApk(apk, htmlUrl));
+                        }
                     }
                     b.show();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("Update Check Failed")
-                        .setMessage("Could not reach GitHub Releases.\nCheck your TV internet connection and try again.\n\n(" + e.getMessage() + ")")
-                        .setPositiveButton("OK", null)
-                        .show());
+                runOnUiThread(() -> {
+                    if (!isUiAlive()) return;
+                    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle("Update Check Failed")
+                            .setMessage("Could not reach GitHub Releases.\nCheck your TV internet connection and try again.\n\n(" + e.getMessage() + ")")
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
             } finally {
                 if (conn != null) conn.disconnect();
             }
         }).start();
+    }
+
+    private void openUrlSafely(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open browser: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void downloadAndInstallApk(ApkAsset apk, String fallbackUrl) {
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(UiHelpers.dp(this, 24), UiHelpers.dp(this, 18),
+                UiHelpers.dp(this, 24), UiHelpers.dp(this, 10));
+
+        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setIndeterminate(true);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.bottomMargin = UiHelpers.dp(this, 12);
+        box.addView(progress, plp);
+
+        TextView status = new TextView(this);
+        status.setText("Connecting to GitHub...");
+        status.setTextColor(getColor(R.color.text_muted));
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        box.addView(status);
+
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Downloading " + apk.name)
+                .setView(box)
+                .setCancelable(false)
+                .setNegativeButton("Cancel", (d, w) -> cancelled.set(true))
+                .create();
+        dialog.show();
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            File outFile = new File(UpdateApkProvider.getUpdatesDir(this), sanitizeApkName(apk.name));
+            try {
+                File dir = UpdateApkProvider.getUpdatesDir(this);
+                File[] oldFiles = dir.listFiles();
+                if (oldFiles != null) {
+                    for (File f : oldFiles) {
+                        if (f.isFile() && f.getName().toLowerCase(Locale.US).endsWith(".apk")) {
+                            f.delete();
+                        }
+                    }
+                }
+
+                conn = openFollowingRedirects(apk.downloadUrl, "application/octet-stream", 12000, 30000);
+                int code = conn.getResponseCode();
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw new IllegalStateException("HTTP " + code);
+                }
+
+                long total = -1L;
+                String clHeader = conn.getHeaderField("Content-Length");
+                if (clHeader != null && !clHeader.isEmpty()) {
+                    try {
+                        total = Long.parseLong(clHeader.trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (total <= 0) total = conn.getContentLength();
+                if (total <= 0) total = apk.sizeBytes;
+                final long finalTotal = total;
+
+                long downloaded = 0L;
+                long lastUiUpdate = 0L;
+                byte[] buf = new byte[16 * 1024];
+
+                try (InputStream in = conn.getInputStream();
+                     FileOutputStream out = new FileOutputStream(outFile)) {
+                    int read;
+                    while ((read = in.read(buf)) != -1) {
+                        if (cancelled.get()) {
+                            throw new InterruptedException("Cancelled");
+                        }
+                        out.write(buf, 0, read);
+                        downloaded += read;
+
+                        long now = System.currentTimeMillis();
+                        if (now - lastUiUpdate >= 80 || (finalTotal > 0 && downloaded >= finalTotal)) {
+                            lastUiUpdate = now;
+                            final long curBytes = downloaded;
+                            runOnUiThread(() -> {
+                                if (!isUiAlive() || !dialog.isShowing()) return;
+                                if (finalTotal > 0) {
+                                    int pct = (int) Math.min(100L, (curBytes * 100L) / finalTotal);
+                                    progress.setIndeterminate(false);
+                                    progress.setProgress(pct);
+                                    status.setText(formatMb(curBytes) + " / " + formatMb(finalTotal) + "  (" + pct + "%)");
+                                } else {
+                                    progress.setIndeterminate(true);
+                                    status.setText("Downloaded " + formatMb(curBytes));
+                                }
+                            });
+                        }
+                    }
+                    out.flush();
+                }
+
+                if (downloaded <= 0L) {
+                    throw new IllegalStateException("Downloaded file is empty");
+                }
+
+                runOnUiThread(() -> {
+                    if (!isUiAlive()) return;
+                    if (dialog.isShowing()) dialog.dismiss();
+                    launchApkInstaller(outFile);
+                });
+            } catch (InterruptedException ie) {
+                if (outFile.exists()) outFile.delete();
+                runOnUiThread(() -> {
+                    if (!isUiAlive()) return;
+                    if (dialog.isShowing()) dialog.dismiss();
+                    Toast.makeText(this, "Download cancelled", Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                if (outFile.exists()) outFile.delete();
+                runOnUiThread(() -> {
+                    if (!isUiAlive()) return;
+                    if (dialog.isShowing()) dialog.dismiss();
+                    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle("Download Failed")
+                            .setMessage("Could not download the update APK.\n\n(" + e.getMessage() + ")")
+                            .setPositiveButton("Retry", (d, w) -> downloadAndInstallApk(apk, fallbackUrl))
+                            .setNeutralButton("Open Release", (d, w) -> openUrlSafely(fallbackUrl))
+                            .setNegativeButton("Close", null)
+                            .show();
+                });
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
+    private void launchApkInstaller(File apkFile) {
+        if (apkFile == null || !apkFile.exists()) {
+            Toast.makeText(this, "Update APK not found", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallApk = apkFile;
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Allow App Installs")
+                    .setMessage("Android TV requires permission for Slate TV Icons to install updates.\n\n"
+                            + "Press Open Settings, turn on \"Allow from this source\", then press Back to open the installer.")
+                    .setPositiveButton("Open Settings", (d, w) -> {
+                        try {
+                            Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + getPackageName()));
+                            startActivity(perm);
+                        } catch (Exception e) {
+                            pendingInstallApk = null;
+                            Toast.makeText(this,
+                                    "Enable \"Install unknown apps\" for Slate TV Icons in TV Settings.",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .setNegativeButton("Cancel", (d, w) -> pendingInstallApk = null)
+                    .show();
+            return;
+        }
+
+        try {
+            Uri apkUri = UpdateApkProvider.uriForApk(apkFile.getName());
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Exception e) {
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Install Failed")
+                    .setMessage("Could not launch the Android package installer.\n\n(" + e.getMessage() + ")")
+                    .setPositiveButton("OK", null)
+                    .show();
+        }
     }
 
     private boolean isNewerVersion(String latest, String current) {

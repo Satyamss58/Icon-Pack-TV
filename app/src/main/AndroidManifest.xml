@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
@@ -120,6 +121,13 @@
             android:name="dev.slatetv.iconpack.SlatePackProvider"
             android:authorities="dev.slatetv.iconpack.provider"
             android:exported="true" />
+
+        <!-- Private provider to grant the system installer read access to downloaded update APKs -->
+        <provider
+            android:name="dev.slatetv.iconpack.UpdateApkProvider"
+            android:authorities="dev.slatetv.iconpack.updateprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
     </application>
 

@@ -17,14 +17,25 @@ APKSIGNER="$BUILD_TOOLS/apksigner"
 
 DIST_DIR="$ROOT/dist"
 KEYSTORE="$HOME/.android/debug.keystore"
+KEY_ALIAS="androiddebugkey"
+KS_PASS="android"
+KEY_PASS="android"
 mkdir -p "$DIST_DIR" "$(dirname "$KEYSTORE")"
 
-if [ ! -f "$KEYSTORE" ]; then
+if [ -n "${SIGNING_KEYSTORE_BASE64:-}" ]; then
+  KEYSTORE="$ROOT/build/release.jks"
+  mkdir -p "$(dirname "$KEYSTORE")"
+  printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+  KEY_ALIAS="${SIGNING_KEY_ALIAS:-slatetv}"
+  KS_PASS="${SIGNING_KEYSTORE_PASS:?SIGNING_KEYSTORE_PASS required when SIGNING_KEYSTORE_BASE64 is set}"
+  KEY_PASS="${SIGNING_KEY_PASS:-$KS_PASS}"
+  echo "Using persistent signing keystore (alias=$KEY_ALIAS)"
+elif [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -v \
     -keystore "$KEYSTORE" \
-    -storepass android \
-    -alias androiddebugkey \
-    -keypass android \
+    -storepass "$KS_PASS" \
+    -alias "$KEY_ALIAS" \
+    -keypass "$KEY_PASS" \
     -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
@@ -33,7 +44,7 @@ PKG="dev.slatetv.iconpack"
 WORK="$ROOT/build/sdk-unified"
 OUT_APK="$DIST_DIR/slate-tv-icons-debug.apk"
 
-echo "=== Building unified Slate TV Icons v3.0.0 ($PKG) ==="
+echo "=== Building unified Slate TV Icons v3.1.0 ($PKG) ==="
 rm -rf "$WORK"
 mkdir -p "$WORK/gen/dev/slatetv/iconpack" "$WORK/classes" "$WORK/compiled" "$WORK/dex"
 
@@ -42,14 +53,14 @@ package dev.slatetv.iconpack;
 public final class BuildConfig {
     public static final boolean DEBUG = true;
     public static final String APPLICATION_ID = "$PKG";
-    public static final String VERSION_NAME = "3.0.0";
-    public static final int VERSION_CODE = 3;
+    public static final String VERSION_NAME = "3.1.0";
+    public static final int VERSION_CODE = 4;
 }
 EOF
 
 "$AAPT2" compile --dir "$ROOT/app/src/main/res" -o "$WORK/compiled/main.zip"
 
-sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"3\" android:versionName=\"3.0.0\">|" \
+sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"4\" android:versionName=\"3.1.0\">|" \
   "$ROOT/app/src/main/AndroidManifest.xml" > "$WORK/AndroidManifest.xml"
 
 "$AAPT2" link \
@@ -82,9 +93,9 @@ javac --release 17 \
 "$ZIPALIGN" -f -p 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
 "$APKSIGNER" sign \
   --ks "$KEYSTORE" \
-  --ks-key-alias androiddebugkey \
-  --ks-pass pass:android \
-  --key-pass pass:android \
+  --ks-key-alias "$KEY_ALIAS" \
+  --ks-pass "pass:$KS_PASS" \
+  --key-pass "pass:$KEY_PASS" \
   --out "$OUT_APK" \
   "$WORK/aligned.apk"
 
