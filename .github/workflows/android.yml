@@ -49,4 +49,8 @@ jobs:
         with:
           name: slate-tv-icon-pack-apks
           path: dist/*.apk
+          / name: Release APKs
+uses: softprops /action-gh-release@v1
+with:
+files: dist/*.apk
           if-no-files-found: error
