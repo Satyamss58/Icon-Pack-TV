@@ -13,15 +13,16 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /**
- * Slate TV Icon Pack v2.0.0 Startup Panel — faithful to user's hand-sketched 4-screen spec:
+ * Slate TV Icon Pack startup panel — faithful to user's hand-sketched 4-screen spec:
  *
- *   Header: Logo + Slate TV Icons v2.0.0                          [⚙ Settings]
+ *   Header: Logo + Slate TV Icons                                 [⚙ Settings]
  *   [1] APPLY BASIC PACK
- *         [ ICON (1:1) ]            [ BANNER (16:9) ]
+ *         [ BANNER (16:9) ]         [ ICON (1:1) ]
  *   [2] SELECT ICON FOR INDIVIDUAL APP
- *         [ ICON (1:1) ]            [ BANNER (16:9) ]
+ *         [ BANNER (16:9) ]         [ ICON (1:1) ]
  *   [3] UPLOAD SPECIFIC ICON / BANNER  (opens QR + Local Wi-Fi phone uploader)
  */
 public class MainActivity extends Activity {
@@ -36,6 +37,31 @@ public class MainActivity extends Activity {
         store = new AppStore(this);
         backupManager = new BackupManager(this, store);
         setContentView(buildRootView());
+        scanLeftoversAsync();
+    }
+
+    private void scanLeftoversAsync() {
+        new Thread(() -> {
+            int imported = store.importLeftoverAssetsFromDownloads();
+            int backups = (store.getCustomAssetCount() == 0 && store.getTotalOverrideCount() == 0)
+                    ? backupManager.listBackupsInDownloads().size()
+                    : 0;
+            if (imported > 0 || backups > 0) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (statsSubtitle != null) updateStats();
+                    if (imported > 0) {
+                        Toast.makeText(this,
+                                "Found & imported " + imported + " custom image(s) from Downloads/SlateTVIcons/",
+                                Toast.LENGTH_LONG).show();
+                    } else if (backups > 0) {
+                        Toast.makeText(this,
+                                "Found backup ZIP in Downloads/ — open Settings → Restore to reload it",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }).start();
     }
 
     @Override

@@ -650,4 +650,102 @@ public final class AppStore {
             return false;
         }
     }
+
+    private boolean hasCustomAssetId(String id) {
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_CUSTOM_META, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null && id.equals(o.optString("id", ""))) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private boolean importSingleLeftover(String type, String fileName, File directFile, Uri mediaUri) {
+        String lower = fileName.toLowerCase(java.util.Locale.US);
+        if (!(lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp"))) {
+            return false;
+        }
+        int dot = fileName.lastIndexOf('.');
+        String base = dot > 0 ? fileName.substring(0, dot) : fileName;
+        String id = sanitizeId(base);
+        File target = getCustomFile(type, id);
+        if (target.exists() || hasCustomAssetId(id)) return false;
+
+        Bitmap src = null;
+        try {
+            if (mediaUri != null) {
+                try (java.io.InputStream is = context.getContentResolver().openInputStream(mediaUri)) {
+                    if (is != null) src = BitmapFactory.decodeStream(is);
+                }
+            } else if (directFile != null && directFile.isFile()) {
+                src = BitmapFactory.decodeFile(directFile.getAbsolutePath());
+            }
+            if (src == null) return false;
+            try (FileOutputStream fos = new FileOutputStream(target)) {
+                src.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            }
+            String display = base.replace('_', ' ').trim();
+            if (display.isEmpty()) display = id;
+            addCustomAssetMeta(new CustomAsset(id, type, display, System.currentTimeMillis()));
+            return true;
+        } catch (Exception e) {
+            if (target.exists()) target.delete();
+            return false;
+        } finally {
+            if (src != null) src.recycle();
+        }
+    }
+
+    /**
+     * Scan Downloads/SlateTVIcons/icons and /banners for custom images left behind
+     * by an earlier installation and import any new ones into internal storage.
+     */
+    public int importLeftoverAssetsFromDownloads() {
+        int imported = 0;
+        String[] types = {TYPE_ICON, TYPE_BANNER};
+        for (String type : types) {
+            String sub = TYPE_BANNER.equals(type) ? "banners" : "icons";
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    ContentResolver cr = context.getContentResolver();
+                    String[] proj = {
+                            MediaStore.Downloads._ID,
+                            MediaStore.Downloads.DISPLAY_NAME,
+                            MediaStore.Downloads.RELATIVE_PATH
+                    };
+                    String rel = Environment.DIRECTORY_DOWNLOADS + "/SlateTVIcons/" + sub + "/";
+                    String sel = MediaStore.Downloads.RELATIVE_PATH + "=?";
+                    try (android.database.Cursor c = cr.query(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI, proj, sel, new String[]{rel}, null)) {
+                        if (c != null) {
+                            while (c.moveToNext()) {
+                                long rowId = c.getLong(0);
+                                String name = c.getString(1);
+                                if (name == null) continue;
+                                Uri uri = android.content.ContentUris.withAppendedId(
+                                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, rowId);
+                                if (importSingleLeftover(type, name, null, uri)) imported++;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            try {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(
+                        Environment.DIRECTORY_DOWNLOADS), "SlateTVIcons/" + sub);
+                File[] files = dir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile() && importSingleLeftover(type, f.getName(), f, null)) imported++;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return imported;
+    }
 }

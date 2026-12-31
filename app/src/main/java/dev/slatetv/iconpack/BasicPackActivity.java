@@ -257,18 +257,16 @@ public class BasicPackActivity extends Activity {
     }
 
     private void showItemDetail(AppStore.BuiltinItem item, String drwName, int resId) {
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(UiHelpers.dp(this, 24), UiHelpers.dp(this, 16),
-                UiHelpers.dp(this, 24), UiHelpers.dp(this, 10));
+        LinearLayout pinnedTop = new LinearLayout(this);
+        pinnedTop.setOrientation(LinearLayout.VERTICAL);
 
         ImageView preview = new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (resId != 0) preview.setImageResource(resId);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiHelpers.dp(this, 128));
-        plp.bottomMargin = UiHelpers.dp(this, 12);
-        body.addView(preview, plp);
+                ViewGroup.LayoutParams.MATCH_PARENT, UiHelpers.dp(this, 88));
+        plp.bottomMargin = UiHelpers.dp(this, 10);
+        pinnedTop.addView(preview, plp);
 
         boolean currentlyEnabled = store.isBasicEnabled(item.drawable);
         Switch toggle = new Switch(this);
@@ -276,11 +274,11 @@ public class BasicPackActivity extends Activity {
                 ? "Basic Pack icon: ON"
                 : "Basic Pack icon: OFF (original app icon)");
         toggle.setTextColor(getColor(R.color.text_primary));
-        toggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        toggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         toggle.setTypeface(Typeface.DEFAULT_BOLD);
         toggle.setChecked(currentlyEnabled);
-        toggle.setPadding(UiHelpers.dp(this, 8), UiHelpers.dp(this, 10),
-                UiHelpers.dp(this, 8), UiHelpers.dp(this, 10));
+        toggle.setPadding(UiHelpers.dp(this, 10), UiHelpers.dp(this, 8),
+                UiHelpers.dp(this, 10), UiHelpers.dp(this, 8));
         toggle.setBackgroundResource(R.drawable.card_bg);
         toggle.setFocusable(true);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -295,42 +293,27 @@ public class BasicPackActivity extends Activity {
                             + (xmlPath != null ? "  •  updated appfilter_custom.xml" : ""),
                     Toast.LENGTH_LONG).show();
         });
-        LinearLayout.LayoutParams swlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        swlp.bottomMargin = UiHelpers.dp(this, 12);
-        body.addView(toggle, swlp);
+        pinnedTop.addView(toggle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         String customOv = findOverrideForItem(item);
-        TextView note = new TextView(this);
-        note.setText("How toggles work on Android TV:\n"
+        String msg = "How toggles work on Android TV:\n"
                 + "• Compatible launchers reading SlatePackProvider update live (custom individual overrides always win over Basic Pack).\n"
                 + "• Standard launchers (Projectivy, FLauncher) read a static appfilter.xml inside the APK, so turning an app OFF exports an updated Downloads/SlateTVIcons/appfilter_custom.xml."
-                + (customOv != null
-                    ? ("\n\nCurrent individual override: " + store.describeOverride(customOv))
-                    : ""));
-        note.setTextColor(Color.parseColor("#CBD5E1"));
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        note.setPadding(0, 0, 0, UiHelpers.dp(this, 10));
-        body.addView(note);
-
-        TextView meta = new TextView(this);
-        meta.setText("Category: " + item.categoryLabel
+                + (customOv != null ? ("\n\nCurrent individual override: " + store.describeOverride(customOv)) : "")
+                + "\n\nCategory: " + item.categoryLabel
                 + "  •  Banner: " + item.drawable + "  •  Icon: " + item.iconDrawable
-                + "\nMapped ComponentInfo:\n• " + TextUtils.join("\n• ", item.components));
-        meta.setTextColor(getColor(R.color.text_muted));
-        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        body.addView(meta);
+                + "\nMapped ComponentInfo:\n• " + TextUtils.join("\n• ", item.components);
 
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(item.name)
-                .setView(body)
-                .setPositiveButton("Done", null)
-                .setNeutralButton("Pick Custom...", (d, w) -> {
-                    Intent i = new Intent(this, AppPickerActivity.class);
-                    i.putExtra(AppPickerActivity.EXTRA_MODE, mode);
-                    startActivity(i);
-                })
-                .show();
+        List<UiHelpers.DialogButton> btns = new ArrayList<>();
+        btns.add(new UiHelpers.DialogButton("Pick Custom...", false, () -> {
+            Intent i = new Intent(this, AppPickerActivity.class);
+            i.putExtra(AppPickerActivity.EXTRA_MODE, mode);
+            startActivity(i);
+        }));
+        btns.add(new UiHelpers.DialogButton("Done", true, null));
+
+        UiHelpers.showTvDialog(this, item.name, msg, pinnedTop, null, btns);
     }
 
     private void showApplyDialog() {
@@ -346,14 +329,14 @@ public class BasicPackActivity extends Activity {
                 .append("\n\nDetected launchers: ")
                 .append(launchers.isEmpty() ? "None detected" : TextUtils.join(", ", launchers));
 
-        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Apply " + getString(R.string.app_name) + (wantBanner ? " (Banners)" : " (Icons)"))
-                .setMessage(msg.toString())
-                .setPositiveButton("OK", null);
+        List<UiHelpers.DialogButton> btns = new ArrayList<>();
         if (UiHelpers.isInstalled(this, "com.spocky.projengmenu")) {
-            b.setNeutralButton("Open Projectivy", (d, w) ->
-                    UiHelpers.openPackage(this, "com.spocky.projengmenu"));
+            btns.add(new UiHelpers.DialogButton("Open Projectivy", false,
+                    () -> UiHelpers.openPackage(this, "com.spocky.projengmenu")));
         }
-        b.show();
+        btns.add(new UiHelpers.DialogButton("OK", true, null));
+        UiHelpers.showTvMessage(this,
+                "Apply " + getString(R.string.app_name) + (wantBanner ? " (Banners)" : " (Icons)"),
+                msg.toString(), btns);
     }
 }

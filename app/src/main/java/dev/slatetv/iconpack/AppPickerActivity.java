@@ -246,11 +246,12 @@ public class AppPickerActivity extends Activity {
                                 new UploadQrDialog.Listener() {
                                     @Override
                                     public void onAssetUploaded(AppStore.CustomAsset asset, String pkg) {
-                                        store.exportCustomForApp(mode, app.packageName, asset.id);
+                                        String effectiveType = (asset != null && asset.type != null) ? asset.type : mode;
+                                        store.exportCustomForApp(effectiveType, app.packageName, asset.id);
                                         store.exportCustomAppfilterToDownloads();
                                         renderApps();
                                         showHowToApplyDialog(app, asset.displayName,
-                                                "Downloads/SlateTVIcons/" + (AppStore.TYPE_BANNER.equals(mode) ? "banners" : "icons") + "/");
+                                                "Downloads/SlateTVIcons/" + (AppStore.TYPE_BANNER.equals(effectiveType) ? "banners" : "icons") + "/");
                                     }
 
                                     @Override
@@ -269,13 +270,13 @@ public class AppPickerActivity extends Activity {
                         Toast.makeText(this, "Turned ON Basic Pack icon for " + basic.name, Toast.LENGTH_SHORT).show();
                         renderApps();
                     } else if (choice.startsWith("Show ComponentInfo")) {
-                        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                                .setTitle(app.label + " — ComponentInfo")
-                                .setMessage("Package:\n" + app.packageName
+                        List<UiHelpers.DialogButton> btns = new ArrayList<>();
+                        btns.add(new UiHelpers.DialogButton("OK", true, null));
+                        UiHelpers.showTvMessage(this, app.label + " — ComponentInfo",
+                                "Package:\n" + app.packageName
                                         + "\n\nExact ComponentInfo:\nComponentInfo{" + app.componentName + "}"
-                                        + "\n\nBasic Pack match: " + (basic != null ? basic.name : "Not matched yet"))
-                                .setPositiveButton("OK", null)
-                                .show();
+                                        + "\n\nBasic Pack match: " + (basic != null ? basic.name : "Not matched yet"),
+                                btns);
                     } else {
                         store.setOverride(mode, app.packageName, null);
                         store.exportCustomAppfilterToDownloads();
@@ -338,14 +339,12 @@ public class AppPickerActivity extends Activity {
                 + "To show it on your TV right now:\n"
                 + "• Projectivy: Long-press " + targetApp.label + " → Change icon → From picture → pick the saved PNG in " + savedPath + ".\n"
                 + "• Compatible launchers reading SlatePackProvider automatically show this override over Basic Pack.";
-        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Saved for " + targetApp.label)
-                .setMessage(msg)
-                .setPositiveButton("OK", null);
+        List<UiHelpers.DialogButton> btns = new ArrayList<>();
         if (UiHelpers.isInstalled(this, "com.spocky.projengmenu")) {
-            b.setNeutralButton("Open Projectivy", (d, w) ->
-                    UiHelpers.openPackage(this, "com.spocky.projengmenu"));
+            btns.add(new UiHelpers.DialogButton("Open Projectivy", false,
+                    () -> UiHelpers.openPackage(this, "com.spocky.projengmenu")));
         }
-        b.show();
+        btns.add(new UiHelpers.DialogButton("OK", true, null));
+        UiHelpers.showTvMessage(this, "Saved for " + targetApp.label, msg, btns);
     }
 }

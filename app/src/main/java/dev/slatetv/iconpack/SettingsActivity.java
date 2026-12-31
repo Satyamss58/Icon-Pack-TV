@@ -33,6 +33,7 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -49,6 +50,7 @@ public class SettingsActivity extends Activity {
 
     private static final String RELEASES_API =
             "https://api.github.com/repos/Satyamss58/Icon-Pack-TV/releases/latest";
+    private static final int REQUEST_PICK_BACKUP_ZIP = 1042;
 
     private AppStore store;
     private BackupManager backupManager;
@@ -114,7 +116,10 @@ public class SettingsActivity extends Activity {
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, 0, UiHelpers.dp(this, 6), UiHelpers.dp(this, 36));
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list, new ViewGroup.LayoutParams(
@@ -329,38 +334,82 @@ public class SettingsActivity extends Activity {
 
     private void showRestoreDialog() {
         List<BackupManager.BackupEntry> entries = backupManager.listBackupsInDownloads();
-        String[] options = new String[entries.size() + 1];
-        for (int i = 0; i < entries.size(); i++) {
-            BackupManager.BackupEntry e = entries.get(i);
+        List<String> options = new ArrayList<>();
+        for (BackupManager.BackupEntry e : entries) {
             long kb = Math.max(1, e.sizeBytes / 1024);
-            options[i] = e.name + "  (" + kb + " KB)";
+            options.add(e.name + "  (" + kb + " KB)");
         }
-        options[entries.size()] = "Restore Backup ZIP from Phone (QR Code)...";
+        options.add("Browse Downloads for Backup ZIP...");
+        options.add("Scan Downloads/SlateTVIcons/ for Leftover Icons");
+        options.add("Restore Backup ZIP from Phone (QR Code)...");
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Restore Backup")
-                .setItems(options, (d, which) -> {
-                    if (which == entries.size()) {
-                        UploadQrDialog.show(this, store, backupManager,
-                                AppStore.TYPE_ICON, "", "", true,
-                                new UploadQrDialog.Listener() {
-                                    @Override
-                                    public void onAssetUploaded(AppStore.CustomAsset asset, String targetPkg) {}
-
-                                    @Override
-                                    public void onBackupRestored(BackupManager.RestoreResult result) {
-                                        Toast.makeText(SettingsActivity.this, result.message, Toast.LENGTH_LONG).show();
-                                        backupSub.setText(backupSummary());
-                                    }
-                                });
-                    } else {
+                .setItems(options.toArray(new String[0]), (d, which) -> {
+                    if (which < entries.size()) {
                         BackupManager.RestoreResult res = backupManager.restoreFromEntry(entries.get(which));
                         Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
                         backupSub.setText(backupSummary());
+                    } else {
+                        String choice = options.get(which);
+                        if (choice.startsWith("Browse Downloads")) {
+                            try {
+                                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                                pick.setType("*/*");
+                                pick.putExtra(Intent.EXTRA_MIME_TYPES,
+                                        new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+                                startActivityForResult(pick, REQUEST_PICK_BACKUP_ZIP);
+                            } catch (Exception e) {
+                                Toast.makeText(this,
+                                        "No file picker available on this TV — use QR Restore from Phone instead.",
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        } else if (choice.startsWith("Scan Downloads/SlateTVIcons")) {
+                            Toast.makeText(this, "Scanning Downloads/SlateTVIcons/...", Toast.LENGTH_SHORT).show();
+                            new Thread(() -> {
+                                int count = store.importLeftoverAssetsFromDownloads();
+                                runOnUiThread(() -> {
+                                    if (!isUiAlive()) return;
+                                    backupSub.setText(backupSummary());
+                                    List<UiHelpers.DialogButton> btns = new ArrayList<>();
+                                    btns.add(new UiHelpers.DialogButton("OK", true, null));
+                                    UiHelpers.showTvMessage(this, "Downloads Scan Complete",
+                                            count > 0
+                                                    ? ("Imported " + count + " leftover custom image(s) from Downloads/SlateTVIcons/ into this app.")
+                                                    : "No new leftover images were found in Downloads/SlateTVIcons/icons or /banners.\n\nIf you saved a full backup ZIP earlier, choose \"Browse Downloads for Backup ZIP...\" instead.",
+                                            btns);
+                                });
+                            }).start();
+                        } else {
+                            UploadQrDialog.show(this, store, backupManager,
+                                    AppStore.TYPE_ICON, "", "", true,
+                                    new UploadQrDialog.Listener() {
+                                        @Override
+                                        public void onAssetUploaded(AppStore.CustomAsset asset, String targetPkg) {}
+
+                                        @Override
+                                        public void onBackupRestored(BackupManager.RestoreResult result) {
+                                            Toast.makeText(SettingsActivity.this, result.message, Toast.LENGTH_LONG).show();
+                                            backupSub.setText(backupSummary());
+                                        }
+                                    });
+                        }
                     }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_PICK_BACKUP_ZIP && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            BackupManager.RestoreResult res = backupManager.restoreFromUri(uri);
+            Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+            if (backupSub != null) backupSub.setText(backupSummary());
+        }
     }
 
     private static class ApkAsset {
@@ -454,12 +503,12 @@ public class SettingsActivity extends Activity {
                 if (code == 404) {
                     runOnUiThread(() -> {
                         if (!isUiAlive()) return;
-                        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                                .setTitle("Updates")
-                                .setMessage("No GitHub releases published yet.\n\nCurrent version: v"
-                                        + BuildConfig.VERSION_NAME + "\nRepo: github.com/Satyamss58/Icon-Pack-TV")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        List<UiHelpers.DialogButton> btns = new ArrayList<>();
+                        btns.add(new UiHelpers.DialogButton("OK", true, null));
+                        UiHelpers.showTvMessage(this, "Updates",
+                                "No GitHub releases published yet.\n\nCurrent version: v"
+                                        + BuildConfig.VERSION_NAME + "\nRepo: github.com/Satyamss58/Icon-Pack-TV",
+                                btns);
                     });
                     return;
                 }
@@ -472,7 +521,7 @@ public class SettingsActivity extends Activity {
                 }
                 JSONObject rel = new JSONObject(sb.toString());
                 String tag = rel.optString("tag_name", "v" + BuildConfig.VERSION_NAME);
-                String notes = rel.optString("body", "");
+                String notes = UiHelpers.formatReleaseNotes(rel.optString("body", ""));
                 String htmlUrl = rel.optString("html_url", "https://github.com/Satyamss58/Icon-Pack-TV/releases");
                 ApkAsset apk = pickApkAsset(rel.optJSONArray("assets"));
                 String latestClean = tag.replaceFirst("^v", "");
@@ -488,33 +537,33 @@ public class SettingsActivity extends Activity {
                                 + (notes.isEmpty() ? "" : "\n\n" + notes))
                             : ("You're running the latest version (v" + BuildConfig.VERSION_NAME + ")." + sizeLine);
 
-                    AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                            .setTitle(newer ? ("Update Available: " + tag) : "Up to Date")
-                            .setMessage(msg);
+                    List<UiHelpers.DialogButton> btns = new ArrayList<>();
                     if (newer) {
+                        btns.add(new UiHelpers.DialogButton("Later", false, null));
                         if (apk != null) {
-                            b.setPositiveButton("Download & Install", (d, w) -> downloadAndInstallApk(apk, htmlUrl));
-                            b.setNeutralButton("Open Release", (d, w) -> openUrlSafely(htmlUrl));
+                            btns.add(new UiHelpers.DialogButton("Open Release", false, () -> openUrlSafely(htmlUrl)));
+                            btns.add(new UiHelpers.DialogButton("Download & Install", true, () -> downloadAndInstallApk(apk, htmlUrl)));
                         } else {
-                            b.setPositiveButton("Open Release", (d, w) -> openUrlSafely(htmlUrl));
+                            btns.add(new UiHelpers.DialogButton("Open Release", true, () -> openUrlSafely(htmlUrl)));
                         }
-                        b.setNegativeButton("Later", null);
                     } else {
-                        b.setPositiveButton("OK", null);
                         if (apk != null) {
-                            b.setNeutralButton("Reinstall", (d, w) -> downloadAndInstallApk(apk, htmlUrl));
+                            btns.add(new UiHelpers.DialogButton("Reinstall", false, () -> downloadAndInstallApk(apk, htmlUrl)));
                         }
+                        btns.add(new UiHelpers.DialogButton("OK", true, null));
                     }
-                    b.show();
+                    UiHelpers.showTvMessage(this,
+                            newer ? ("Update Available: " + tag) : "Up to Date",
+                            msg, btns);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     if (!isUiAlive()) return;
-                    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                            .setTitle("Update Check Failed")
-                            .setMessage("Could not reach GitHub Releases.\nCheck your TV internet connection and try again.\n\n(" + e.getMessage() + ")")
-                            .setPositiveButton("OK", null)
-                            .show();
+                    List<UiHelpers.DialogButton> btns = new ArrayList<>();
+                    btns.add(new UiHelpers.DialogButton("OK", true, null));
+                    UiHelpers.showTvMessage(this, "Update Check Failed",
+                            "Could not reach GitHub Releases.\nCheck your TV internet connection and try again.\n\n(" + e.getMessage() + ")",
+                            btns);
                 });
             } finally {
                 if (conn != null) conn.disconnect();
@@ -648,13 +697,13 @@ public class SettingsActivity extends Activity {
                 runOnUiThread(() -> {
                     if (!isUiAlive()) return;
                     if (dialog.isShowing()) dialog.dismiss();
-                    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                            .setTitle("Download Failed")
-                            .setMessage("Could not download the update APK.\n\n(" + e.getMessage() + ")")
-                            .setPositiveButton("Retry", (d, w) -> downloadAndInstallApk(apk, fallbackUrl))
-                            .setNeutralButton("Open Release", (d, w) -> openUrlSafely(fallbackUrl))
-                            .setNegativeButton("Close", null)
-                            .show();
+                    List<UiHelpers.DialogButton> btns = new ArrayList<>();
+                    btns.add(new UiHelpers.DialogButton("Close", false, null));
+                    btns.add(new UiHelpers.DialogButton("Open Release", false, () -> openUrlSafely(fallbackUrl)));
+                    btns.add(new UiHelpers.DialogButton("Retry", true, () -> downloadAndInstallApk(apk, fallbackUrl)));
+                    UiHelpers.showTvMessage(this, "Download Failed",
+                            "Could not download the update APK.\n\n(" + e.getMessage() + ")",
+                            btns);
                 });
             } finally {
                 if (conn != null) conn.disconnect();
@@ -669,24 +718,24 @@ public class SettingsActivity extends Activity {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
             pendingInstallApk = apkFile;
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Allow App Installs")
-                    .setMessage("Android TV requires permission for Slate TV Icons to install updates.\n\n"
-                            + "Press Open Settings, turn on \"Allow from this source\", then press Back to open the installer.")
-                    .setPositiveButton("Open Settings", (d, w) -> {
-                        try {
-                            Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:" + getPackageName()));
-                            startActivity(perm);
-                        } catch (Exception e) {
-                            pendingInstallApk = null;
-                            Toast.makeText(this,
-                                    "Enable \"Install unknown apps\" for Slate TV Icons in TV Settings.",
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    })
-                    .setNegativeButton("Cancel", (d, w) -> pendingInstallApk = null)
-                    .show();
+            List<UiHelpers.DialogButton> btns = new ArrayList<>();
+            btns.add(new UiHelpers.DialogButton("Cancel", false, () -> pendingInstallApk = null));
+            btns.add(new UiHelpers.DialogButton("Open Settings", true, () -> {
+                try {
+                    Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivity(perm);
+                } catch (Exception e) {
+                    pendingInstallApk = null;
+                    Toast.makeText(this,
+                            "Enable \"Install unknown apps\" for Slate TV Icons in TV Settings.",
+                            Toast.LENGTH_LONG).show();
+                }
+            }));
+            UiHelpers.showTvMessage(this, "Allow App Installs",
+                    "Android TV requires permission for Slate TV Icons to install updates.\n\n"
+                            + "Press Open Settings, turn on \"Allow from this source\", then press Back to open the installer.",
+                    btns);
             return;
         }
 
@@ -697,11 +746,11 @@ public class SettingsActivity extends Activity {
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(install);
         } catch (Exception e) {
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Install Failed")
-                    .setMessage("Could not launch the Android package installer.\n\n(" + e.getMessage() + ")")
-                    .setPositiveButton("OK", null)
-                    .show();
+            List<UiHelpers.DialogButton> btns = new ArrayList<>();
+            btns.add(new UiHelpers.DialogButton("OK", true, null));
+            UiHelpers.showTvMessage(this, "Install Failed",
+                    "Could not launch the Android package installer.\n\n(" + e.getMessage() + ")",
+                    btns);
         }
     }
 
@@ -735,17 +784,16 @@ public class SettingsActivity extends Activity {
                 + "\n\nSmart Launcher Provider:\n"
                 + "content://" + SlatePackProvider.AUTHORITY + "/state\n"
                 + "Dual XMLs: res/xml/appfilter_banners.xml & appfilter_icons.xml"
-                + "\n\nIndividual custom images are exported to:\nDownloads/SlateTVIcons/"
+                + "\n\nCustom images & backup files:\nDownloads/SlateTVIcons/"
+                + "\n(Auto-scanned on launch & in Settings → Restore)"
                 + "\n\nSource: github.com/Satyamss58/Icon-Pack-TV\nLicense: GPL-3.0";
 
-        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("About Slate TV Icon Pack")
-                .setMessage(msg)
-                .setPositiveButton("Close", null);
+        List<UiHelpers.DialogButton> btns = new ArrayList<>();
         if (UiHelpers.isInstalled(this, "com.spocky.projengmenu")) {
-            b.setNeutralButton("Open Projectivy", (d, w) ->
-                    UiHelpers.openPackage(this, "com.spocky.projengmenu"));
+            btns.add(new UiHelpers.DialogButton("Open Projectivy", false,
+                    () -> UiHelpers.openPackage(this, "com.spocky.projengmenu")));
         }
-        b.show();
+        btns.add(new UiHelpers.DialogButton("Close", true, null));
+        UiHelpers.showTvMessage(this, "About Slate TV Icon Pack", msg, btns);
     }
 }

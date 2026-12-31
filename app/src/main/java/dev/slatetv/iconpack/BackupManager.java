@@ -198,6 +198,10 @@ public final class BackupManager {
         }
     }
 
+    public RestoreResult restoreFromUri(Uri uri) {
+        return restoreFromEntry(new BackupEntry("selected-backup.zip", 0L, uri, null));
+    }
+
     public RestoreResult restoreFromZipBytes(byte[] zipBytes) {
         int restoredFiles = 0;
         boolean configLoaded = false;
