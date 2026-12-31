@@ -237,8 +237,10 @@ def render_square(app: dict[str, Any], palette: dict[str, str], style: str) -> t
 
 
 def render_branding(accent: str = "#38BDF8") -> None:
-    """Generate the app's own launcher icons and Android TV Leanback banners."""
-    main_res = ROOT / "app" / "src" / "main" / "res"
+    """Generate launcher icons and Android TV Leanback banners for both Manager & Pack APKs."""
+    app_res = ROOT / "app" / "src" / "main" / "res"
+    pack_res = ROOT / "pack" / "src" / "main" / "res"
+    targets = [app_res, pack_res]
 
     W, H, SS = 640, 360, 2
     w, h = W * SS, H * SS
@@ -254,14 +256,15 @@ def render_branding(accent: str = "#38BDF8") -> None:
     d.text((240 * SS, 186 * SS), "MINIMAL ICON PACK", font=f_sub, fill=(*_hex_rgb("#94A3B8"), 255))
     d.rounded_rectangle([240 * SS, 228 * SS, 342 * SS, 234 * SS], radius=3 * SS, fill=(*_hex_rgb(accent), 255))
 
-    for folder, (tw, th) in [
-        ("drawable-xhdpi", (320, 180)),
-        ("drawable-xxhdpi", (480, 270)),
-        ("drawable-xxxhdpi", (640, 360)),
-    ]:
-        out_dir = main_res / folder
-        out_dir.mkdir(parents=True, exist_ok=True)
-        banner.resize((tw, th), Image.Resampling.LANCZOS).save(out_dir / "tv_banner.png", "PNG", optimize=True)
+    for res_root in targets:
+        for folder, (tw, th) in [
+            ("drawable-xhdpi", (320, 180)),
+            ("drawable-xxhdpi", (480, 270)),
+            ("drawable-xxxhdpi", (640, 360)),
+        ]:
+            out_dir = res_root / folder
+            out_dir.mkdir(parents=True, exist_ok=True)
+            banner.resize((tw, th), Image.Resampling.LANCZOS).save(out_dir / "tv_banner.png", "PNG", optimize=True)
 
     S, SS = 432, 2
     s = S * SS
@@ -273,36 +276,37 @@ def render_branding(accent: str = "#38BDF8") -> None:
     for i, j, col in [(0, 0, "#38BDF8"), (1, 0, "#818CF8"), (0, 1, "#2DD4BF"), (1, 1, "#F43F5E")]:
         x, y = ox + i * (sq + gap), oy + j * (sq + gap)
         fd.rounded_rectangle([x, y, x + sq, y + sq], radius=22 * SS, fill=(*_hex_rgb(col), 255))
-    (main_res / "drawable-nodpi").mkdir(parents=True, exist_ok=True)
-    fg.resize((432, 432), Image.Resampling.LANCZOS).save(main_res / "drawable-nodpi" / "ic_launcher_foreground.png", "PNG", optimize=True)
+    fg_img = fg.resize((432, 432), Image.Resampling.LANCZOS)
 
     full = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     ImageDraw.Draw(full).rounded_rectangle([0, 0, s, s], radius=96 * SS, fill=(*_hex_rgb("#0F141D"), 255))
     full.alpha_composite(fg)
-    for folder, px in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
-        out_dir = main_res / folder
-        out_dir.mkdir(parents=True, exist_ok=True)
-        resized = full.resize((px, px), Image.Resampling.LANCZOS)
-        resized.save(out_dir / "ic_launcher.png", "PNG", optimize=True)
-        resized.save(out_dir / "ic_launcher_round.png", "PNG", optimize=True)
-
-    anydpi = main_res / "mipmap-anydpi-v26"
-    anydpi.mkdir(parents=True, exist_ok=True)
     adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/brand_bg"/>
     <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>
 """
-    (anydpi / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
-    (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
+    for res_root in targets:
+        (res_root / "drawable-nodpi").mkdir(parents=True, exist_ok=True)
+        fg_img.save(res_root / "drawable-nodpi" / "ic_launcher_foreground.png", "PNG", optimize=True)
+        for folder, px in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+            out_dir = res_root / folder
+            out_dir.mkdir(parents=True, exist_ok=True)
+            resized = full.resize((px, px), Image.Resampling.LANCZOS)
+            resized.save(out_dir / "ic_launcher.png", "PNG", optimize=True)
+            resized.save(out_dir / "ic_launcher_round.png", "PNG", optimize=True)
+        anydpi = res_root / "mipmap-anydpi-v26"
+        anydpi.mkdir(parents=True, exist_ok=True)
+        (anydpi / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
+        (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
 
 
 def write_launcher_xmls(catalog: dict[str, Any]) -> None:
-    main_dir = ROOT / "app" / "src" / "main"
-    res_xml = main_dir / "res" / "xml"
-    res_values = main_dir / "res" / "values"
-    assets_dir = main_dir / "assets"
+    pack_dir = ROOT / "pack" / "src" / "main"
+    res_xml = pack_dir / "res" / "xml"
+    res_values = pack_dir / "res" / "values"
+    assets_dir = pack_dir / "assets"
     res_xml.mkdir(parents=True, exist_ok=True)
     res_values.mkdir(parents=True, exist_ok=True)
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -417,7 +421,7 @@ def main() -> None:
 
     render_branding()
 
-    drw_dir = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
+    drw_dir = ROOT / "pack" / "src" / "main" / "res" / "drawable-nodpi"
     b_svg = ROOT / "assets" / "svg" / "banners"
     i_svg = ROOT / "assets" / "svg" / "square"
     drw_dir.mkdir(parents=True, exist_ok=True)

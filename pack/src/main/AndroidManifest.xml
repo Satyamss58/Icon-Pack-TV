@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <queries>
+        <package android:name="dev.slatetv.iconpack" />
+    </queries>
+
+    <!--
+        Hidden companion Icon Pack APK (no LAUNCHER or LEANBACK_LAUNCHER activity).
+        Discovered automatically by:
+          1. TV launchers (Projectivy, FLauncher, Nova, ADW, etc.) via theme intent filters.
+          2. Slate TV Icons Manager (dev.slatetv.iconpack) via dev.slatetv.iconpack.ICON_PACK.
+    -->
+    <application
+        android:allowBackup="false"
+        android:banner="@drawable/tv_banner"
+        android:hasCode="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/PackTheme">
+
+        <!-- Metadata read by Slate TV Icons Manager & smart dual-format launchers -->
+        <meta-data
+            android:name="dev.slatetv.iconpack.PACK_FORMAT"
+            android:value="1" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.PACK_ID"
+            android:value="slate_tv_basic" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.PACK_NAME"
+            android:value="Slate TV Icons" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.PACK_DESCRIPTION"
+            android:value="65 transparent 16:9 banners &amp; 1:1 icons" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.DUAL_FORMAT"
+            android:value="true" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.XML_BANNERS"
+            android:value="appfilter_banners" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.XML_ICONS"
+            android:value="appfilter_icons" />
+
+        <!-- Discovery-only activity (intentionally NO LAUNCHER / LEANBACK_LAUNCHER category) -->
+        <activity
+            android:name="dev.slatetv.iconpack.pack.PackInfoActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+
+            <intent-filter>
+                <action android:name="dev.slatetv.iconpack.ICON_PACK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="org.adw.launcher.THEMES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.novalauncher.THEME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.anddoes.launcher.THEME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.gau.go.launcherex.theme" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="dev.slatetv.iconpack.DUAL_PACK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>

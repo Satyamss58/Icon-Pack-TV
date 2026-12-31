@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Zero-network single-APK builder using Android SDK command-line tools
+# Zero-network 2-APK builder using Android SDK command-line tools
 # (aapt2 + javac + d8 + zipalign + apksigner).
-# Builds the unified Slate TV Icons v3.0.0 APK (Banners + Icons + ContentProvider).
+#
+# Usage:
+#   bash tools/build_apks.sh                # builds both Manager + Icon Pack APKs
+#   bash tools/build_apks.sh --manager-only # builds dist/slate-tv-manager-debug.apk
+#   bash tools/build_apks.sh --pack-only    # builds dist/slate-tv-pack-debug.apk
 
 set -euo pipefail
 
@@ -40,65 +44,104 @@ elif [ ! -f "$KEYSTORE" ]; then
     -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
 
-PKG="dev.slatetv.iconpack"
-WORK="$ROOT/build/sdk-unified"
-OUT_APK="$DIST_DIR/slate-tv-icons-debug.apk"
+BUILD_MANAGER=1
+BUILD_PACK=1
+for arg in "$@"; do
+  case "$arg" in
+    --manager-only) BUILD_PACK=0 ;;
+    --pack-only) BUILD_MANAGER=0 ;;
+    *) echo "Unknown flag: $arg" >&2; exit 2 ;;
+  esac
+done
 
-echo "=== Building unified Slate TV Icons v3.3.1 ($PKG) ==="
-rm -rf "$WORK"
-mkdir -p "$WORK/gen/dev/slatetv/iconpack" "$WORK/classes" "$WORK/compiled" "$WORK/dex"
+read_gradle_prop() {
+  local file="$1" key="$2"
+  grep -E "^[[:space:]]*${key}[[:space:]]+" "$file" | head -n1 | awk '{print $2}' | tr -d "'\" "
+}
 
-cat > "$WORK/gen/dev/slatetv/iconpack/BuildConfig.java" <<EOF
-package dev.slatetv.iconpack;
+build_module() {
+  local mod_dir="$1"
+  local pkg="$2"
+  local out_name="$3"
+  local label="$4"
+
+  local ver_code ver_name
+  ver_code="$(read_gradle_prop "$mod_dir/build.gradle" versionCode)"
+  ver_name="$(read_gradle_prop "$mod_dir/build.gradle" versionName)"
+  local pkg_path="${pkg//.//}"
+  local work="$ROOT/build/sdk-${out_name}"
+  local out_apk="$DIST_DIR/${out_name}.apk"
+
+  echo "=== Building $label v${ver_name} (code ${ver_code}, $pkg) ==="
+  rm -rf "$work"
+  mkdir -p "$work/gen/$pkg_path" "$work/classes" "$work/compiled" "$work/dex"
+
+  cat > "$work/gen/$pkg_path/BuildConfig.java" <<EOF
+package $pkg;
 public final class BuildConfig {
     public static final boolean DEBUG = true;
-    public static final String APPLICATION_ID = "$PKG";
-    public static final String VERSION_NAME = "3.3.1";
-    public static final int VERSION_CODE = 8;
+    public static final String APPLICATION_ID = "$pkg";
+    public static final String VERSION_NAME = "$ver_name";
+    public static final int VERSION_CODE = $ver_code;
 }
 EOF
 
-"$AAPT2" compile --dir "$ROOT/app/src/main/res" -o "$WORK/compiled/main.zip"
+  "$AAPT2" compile --dir "$mod_dir/src/main/res" -o "$work/compiled/main.zip"
 
-sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\" android:versionCode=\"8\" android:versionName=\"3.3.1\">|" \
-  "$ROOT/app/src/main/AndroidManifest.xml" > "$WORK/AndroidManifest.xml"
+  sed "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$pkg\" android:versionCode=\"$ver_code\" android:versionName=\"$ver_name\">|" \
+    "$mod_dir/src/main/AndroidManifest.xml" > "$work/AndroidManifest.xml"
 
-"$AAPT2" link \
-  -I "$PLATFORM_JAR" \
-  --manifest "$WORK/AndroidManifest.xml" \
-  --java "$WORK/gen" \
-  --custom-package dev.slatetv.iconpack \
-  --min-sdk-version 23 \
-  --target-sdk-version 35 \
-  --auto-add-overlay \
-  -A "$ROOT/app/src/main/assets" \
-  -o "$WORK/unsigned.apk" \
-  "$WORK/compiled/main.zip"
+  local -a asset_args=()
+  if [ -d "$mod_dir/src/main/assets" ]; then
+    asset_args=(-A "$mod_dir/src/main/assets")
+  fi
 
-javac --release 17 \
-  -cp "$PLATFORM_JAR" \
-  -d "$WORK/classes" \
-  $(find "$ROOT/app/src/main/java" -name '*.java') \
-  "$WORK/gen/dev/slatetv/iconpack/BuildConfig.java" \
-  "$WORK/gen/dev/slatetv/iconpack/R.java"
+  "$AAPT2" link \
+    -I "$PLATFORM_JAR" \
+    --manifest "$work/AndroidManifest.xml" \
+    --java "$work/gen" \
+    --custom-package "$pkg" \
+    --min-sdk-version 23 \
+    --target-sdk-version 35 \
+    --auto-add-overlay \
+    "${asset_args[@]}" \
+    -o "$work/unsigned.apk" \
+    "$work/compiled/main.zip"
 
-"$D8" \
-  --min-api 23 \
-  --lib "$PLATFORM_JAR" \
-  --output "$WORK/dex" \
-  $(find "$WORK/classes" -name '*.class')
+  javac --release 17 \
+    -cp "$PLATFORM_JAR" \
+    -d "$work/classes" \
+    $(find "$mod_dir/src/main/java" -name '*.java') \
+    "$work/gen/$pkg_path/BuildConfig.java" \
+    "$work/gen/$pkg_path/R.java"
 
-(cd "$WORK/dex" && zip -q "$WORK/unsigned.apk" classes.dex)
+  "$D8" \
+    --min-api 23 \
+    --lib "$PLATFORM_JAR" \
+    --output "$work/dex" \
+    $(find "$work/classes" -name '*.class')
 
-"$ZIPALIGN" -f -p 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
-"$APKSIGNER" sign \
-  --ks "$KEYSTORE" \
-  --ks-key-alias "$KEY_ALIAS" \
-  --ks-pass "pass:$KS_PASS" \
-  --key-pass "pass:$KEY_PASS" \
-  --out "$OUT_APK" \
-  "$WORK/aligned.apk"
+  (cd "$work/dex" && zip -q "$work/unsigned.apk" classes.dex)
 
-"$APKSIGNER" verify "$OUT_APK"
-SIZE="$(du -h "$OUT_APK" | cut -f1)"
-echo "OK: $OUT_APK ($SIZE)"
+  "$ZIPALIGN" -f -p 4 "$work/unsigned.apk" "$work/aligned.apk"
+  "$APKSIGNER" sign \
+    --ks "$KEYSTORE" \
+    --ks-key-alias "$KEY_ALIAS" \
+    --ks-pass "pass:$KS_PASS" \
+    --key-pass "pass:$KEY_PASS" \
+    --out "$out_apk" \
+    "$work/aligned.apk"
+
+  "$APKSIGNER" verify "$out_apk"
+  local size
+  size="$(du -h "$out_apk" | cut -f1)"
+  echo "OK: $out_apk ($size)"
+}
+
+rm -f "$DIST_DIR"/*.apk
+if [ "$BUILD_MANAGER" -eq 1 ]; then
+  build_module "$ROOT/app" "dev.slatetv.iconpack" "slate-tv-manager-debug" "Slate TV Icons Manager"
+fi
+if [ "$BUILD_PACK" -eq 1 ]; then
+  build_module "$ROOT/pack" "dev.slatetv.iconpack.pack" "slate-tv-pack-debug" "Slate TV Icons Pack"
+fi

@@ -63,6 +63,20 @@ public class SlatePackProvider extends ContentProvider {
             JSONObject root = new JSONObject();
             try {
                 root.put("version", BuildConfig.VERSION_NAME);
+                root.put("activePack", store.getActivePackPackage());
+                root.put("defaultPackInstalled", store.isDefaultPackInstalled());
+                JSONArray packsArr = new JSONArray();
+                for (AppStore.PackInfo p : store.getInstalledPacks()) {
+                    JSONObject po = new JSONObject();
+                    po.put("packageName", p.packageName);
+                    po.put("packId", p.packId);
+                    po.put("name", p.name);
+                    po.put("description", p.description);
+                    po.put("versionName", p.versionName);
+                    po.put("versionCode", p.versionCode);
+                    packsArr.put(po);
+                }
+                root.put("installedPacks", packsArr);
                 root.put("defaultFormat", store.getDefaultFormat());
                 root.put("bannerOverrides", new JSONObject(store.getOverrides(AppStore.TYPE_BANNER)));
                 root.put("iconOverrides", new JSONObject(store.getOverrides(AppStore.TYPE_ICON)));
@@ -70,6 +84,7 @@ public class SlatePackProvider extends ContentProvider {
                 JSONArray items = new JSONArray();
                 for (AppStore.BuiltinItem b : store.getBuiltinItems()) {
                     JSONObject o = new JSONObject();
+                    o.put("packPackage", b.packPackage);
                     o.put("name", b.name);
                     o.put("banner", b.drawable);
                     o.put("icon", b.iconDrawable);
@@ -108,8 +123,12 @@ public class SlatePackProvider extends ContentProvider {
                 File f = store.getCustomFile(type, ov.substring("custom:".length()));
                 if (f.exists()) return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
             } else if (ov.startsWith("builtin:")) {
-                File cached = materializeDrawable(ctx, store.drawableNameFor(ov.substring("builtin:".length()), type));
-                if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
+                String[] spec = store.parseBuiltinSpec(ov);
+                if (spec != null) {
+                    String drw = store.drawableNameFor(spec[1], type);
+                    File cached = materializePackDrawable(ctx, store, spec[0], drw, spec[1]);
+                    if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
+                }
             }
         }
 
@@ -117,20 +136,31 @@ public class SlatePackProvider extends ContentProvider {
         AppStore.BuiltinItem matched = store.findBuiltinForPackage(pkg);
         if (matched != null && store.isBasicEnabled(matched.drawable)) {
             String drw = AppStore.TYPE_ICON.equals(type) ? matched.iconDrawable : matched.drawable;
-            File cached = materializeDrawable(ctx, drw);
+            File cached = materializePackDrawable(ctx, store, matched.packPackage, drw, matched.drawable);
             if (cached != null) return ParcelFileDescriptor.open(cached, ParcelFileDescriptor.MODE_READ_ONLY);
         }
         throw new FileNotFoundException("No enabled " + type + " found for " + pkg);
     }
 
-    private File materializeDrawable(Context ctx, String drawableName) {
-        int resId = ctx.getResources().getIdentifier(drawableName, "drawable", ctx.getPackageName());
-        if (resId == 0) return null;
+    private File materializePackDrawable(Context ctx, AppStore store, String packPkg,
+                                         String drawableName, String fallbackName) {
+        String effectivePkg = (packPkg != null && !packPkg.isEmpty()) ? packPkg : store.getActivePackPackage();
+        if (effectivePkg == null || effectivePkg.isEmpty()) return null;
+
+        int verCode = 0;
+        AppStore.PackInfo info = store.findInstalledPack(effectivePkg);
+        if (info != null) verCode = info.versionCode;
+
         File cacheDir = new File(ctx.getCacheDir(), "provider_png");
         if (!cacheDir.exists()) cacheDir.mkdirs();
-        File out = new File(cacheDir, drawableName + ".png");
+        String safeKey = AppStore.sanitizeId(effectivePkg) + "_v" + verCode + "_" + drawableName;
+        File out = new File(cacheDir, safeKey + ".png");
         if (out.exists() && out.length() > 0) return out;
-        Bitmap bmp = BitmapFactory.decodeResource(ctx.getResources(), resId);
+
+        Bitmap bmp = store.loadPackBitmap(effectivePkg, drawableName);
+        if (bmp == null && fallbackName != null && !fallbackName.equals(drawableName)) {
+            bmp = store.loadPackBitmap(effectivePkg, fallbackName);
+        }
         if (bmp == null) return null;
         try (FileOutputStream fos = new FileOutputStream(out)) {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);

@@ -50,6 +50,13 @@ public final class AppStore {
     public static final String TYPE_ICON = "icon";
     public static final String TYPE_BANNER = "banner";
 
+    public static final String DEFAULT_PACK_PKG = "dev.slatetv.iconpack.pack";
+    public static final String ACTION_ICON_PACK = "dev.slatetv.iconpack.ICON_PACK";
+    public static final String META_PACK_FORMAT = "dev.slatetv.iconpack.PACK_FORMAT";
+    public static final String META_PACK_ID = "dev.slatetv.iconpack.PACK_ID";
+    public static final String META_PACK_NAME = "dev.slatetv.iconpack.PACK_NAME";
+    public static final String META_PACK_DESC = "dev.slatetv.iconpack.PACK_DESCRIPTION";
+
     private static final String PREFS = "slate_tv_prefs";
     private static final String KEY_ICON_OVERRIDES = "icon_overrides";
     private static final String KEY_BANNER_OVERRIDES = "banner_overrides";
@@ -58,12 +65,33 @@ public final class AppStore {
     private static final String KEY_LAST_BASIC_TYPE = "last_basic_type";
     private static final String KEY_DEFAULT_FORMAT = "default_format";
     private static final String KEY_GOOGLE_EMAIL = "google_email";
+    private static final String KEY_ACTIVE_PACK = "active_pack_pkg";
 
     public static final String FORMAT_BANNER = "banner";
     public static final String FORMAT_ICON = "icon";
     public static final String FORMAT_BOTH = "both";
 
+    public static final class PackInfo {
+        public final String packageName;
+        public final String packId;
+        public final String name;
+        public final String description;
+        public final String versionName;
+        public final int versionCode;
+
+        PackInfo(String packageName, String packId, String name, String description,
+                 String versionName, int versionCode) {
+            this.packageName = packageName;
+            this.packId = packId;
+            this.name = name;
+            this.description = description;
+            this.versionName = versionName;
+            this.versionCode = versionCode;
+        }
+    }
+
     public static final class BuiltinItem {
+        public final String packPackage;
         public final String name;
         public final String drawable;
         public final String iconDrawable;
@@ -73,8 +101,10 @@ public final class AppStore {
         public final String tag;
         public final List<String> components;
 
-        BuiltinItem(String name, String drawable, String iconDrawable, String category, String categoryLabel,
-                    String color, String tag, List<String> components) {
+        BuiltinItem(String packPackage, String name, String drawable, String iconDrawable,
+                    String category, String categoryLabel, String color, String tag,
+                    List<String> components) {
+            this.packPackage = packPackage;
             this.name = name;
             this.drawable = drawable;
             this.iconDrawable = iconDrawable;
@@ -134,49 +164,198 @@ public final class AppStore {
 
     private final Context context;
     private final SharedPreferences prefs;
+    private final List<PackInfo> installedPacks = new ArrayList<>();
     private final List<BuiltinItem> builtinItems = new ArrayList<>();
     private final Map<String, String> categories = new LinkedHashMap<>();
+    private String activePackPackage = "";
 
     public AppStore(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        loadBuiltinCatalog();
+        reloadCatalog();
     }
 
-    private void loadBuiltinCatalog() {
+    /** Re-scan installed Slate TV Icon Pack APKs and reload the active pack catalog. */
+    public void reloadCatalog() {
+        installedPacks.clear();
+        installedPacks.addAll(discoverInstalledPacks());
+
+        String saved = prefs.getString(KEY_ACTIVE_PACK, "");
+        activePackPackage = "";
+        if (!saved.isEmpty() && findInstalledPack(saved) != null) {
+            activePackPackage = saved;
+        } else if (findInstalledPack(DEFAULT_PACK_PKG) != null) {
+            activePackPackage = DEFAULT_PACK_PKG;
+        } else if (!installedPacks.isEmpty()) {
+            activePackPackage = installedPacks.get(0).packageName;
+        }
+
         categories.clear();
         builtinItems.clear();
         categories.put("all", "All");
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(context.getAssets().open("catalog_runtime.json"), StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) sb.append(line);
-            JSONObject root = new JSONObject(sb.toString());
-            JSONArray cats = root.getJSONArray("categories");
-            for (int i = 0; i < cats.length(); i++) {
-                JSONObject c = cats.getJSONObject(i);
-                categories.put(c.getString("id"), c.getString("label"));
-            }
-            JSONArray apps = root.getJSONArray("apps");
-            for (int i = 0; i < apps.length(); i++) {
-                JSONObject a = apps.getJSONObject(i);
-                JSONArray comps = a.getJSONArray("components");
-                List<String> compList = new ArrayList<>();
-                for (int j = 0; j < comps.length(); j++) compList.add(comps.getString(j));
-                builtinItems.add(new BuiltinItem(
-                        a.getString("name"),
-                        a.getString("drawable"),
-                        a.optString("icon_drawable", a.getString("drawable") + "_icon"),
-                        a.getString("category"),
-                        a.getString("category_label"),
-                        a.getString("color"),
-                        a.getString("tag"),
-                        compList
-                ));
+        if (!activePackPackage.isEmpty()) {
+            loadBuiltinCatalogFromPack(activePackPackage);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    public List<PackInfo> discoverInstalledPacks() {
+        Map<String, PackInfo> found = new LinkedHashMap<>();
+        PackageManager pm = context.getPackageManager();
+
+        try {
+            Intent query = new Intent(ACTION_ICON_PACK);
+            List<ResolveInfo> resolved = pm.queryIntentActivities(query, PackageManager.GET_META_DATA);
+            for (ResolveInfo ri : resolved) {
+                if (ri.activityInfo == null) continue;
+                String pkg = ri.activityInfo.packageName;
+                if (pkg == null || pkg.equals(context.getPackageName()) || found.containsKey(pkg)) continue;
+                PackInfo info = readPackInfo(pm, pkg);
+                if (info != null) found.put(pkg, info);
             }
         } catch (Exception ignored) {
         }
+
+        if (!found.containsKey(DEFAULT_PACK_PKG)) {
+            PackInfo def = readPackInfo(pm, DEFAULT_PACK_PKG);
+            if (def != null) found.put(DEFAULT_PACK_PKG, def);
+        }
+
+        List<PackInfo> list = new ArrayList<>(found.values());
+        Collections.sort(list, (a, b) -> {
+            boolean aDef = DEFAULT_PACK_PKG.equals(a.packageName);
+            boolean bDef = DEFAULT_PACK_PKG.equals(b.packageName);
+            if (aDef != bDef) return aDef ? -1 : 1;
+            return a.name.toLowerCase(java.util.Locale.US).compareTo(b.name.toLowerCase(java.util.Locale.US));
+        });
+        return list;
+    }
+
+    @SuppressWarnings("deprecation")
+    private PackInfo readPackInfo(PackageManager pm, String pkg) {
+        try {
+            android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_META_DATA);
+            android.content.pm.ApplicationInfo ai = pi.applicationInfo;
+            android.os.Bundle meta = ai != null ? ai.metaData : null;
+            String label = ai != null ? String.valueOf(pm.getApplicationLabel(ai)) : pkg;
+            String name = (meta != null && meta.getString(META_PACK_NAME) != null)
+                    ? meta.getString(META_PACK_NAME) : label;
+            String packId = (meta != null && meta.getString(META_PACK_ID) != null)
+                    ? meta.getString(META_PACK_ID) : pkg;
+            String desc = (meta != null && meta.getString(META_PACK_DESC) != null)
+                    ? meta.getString(META_PACK_DESC) : "";
+            String verName = pi.versionName != null ? pi.versionName : "0.0.0";
+            int verCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? (int) pi.getLongVersionCode() : pi.versionCode;
+            return new PackInfo(pkg, packId, name, desc, verName, verCode);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public List<PackInfo> getInstalledPacks() {
+        return installedPacks;
+    }
+
+    public PackInfo findInstalledPack(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return null;
+        for (PackInfo p : installedPacks) {
+            if (pkg.equals(p.packageName)) return p;
+        }
+        return null;
+    }
+
+    public PackInfo getDefaultPackInfo() {
+        return readPackInfo(context.getPackageManager(), DEFAULT_PACK_PKG);
+    }
+
+    public boolean isDefaultPackInstalled() {
+        return getDefaultPackInfo() != null;
+    }
+
+    public String getActivePackPackage() {
+        return activePackPackage;
+    }
+
+    public PackInfo getActivePack() {
+        return findInstalledPack(activePackPackage);
+    }
+
+    public void setActivePackPackage(String pkg) {
+        prefs.edit().putString(KEY_ACTIVE_PACK, pkg == null ? "" : pkg).apply();
+        reloadCatalog();
+        SlatePackProvider.notifyPackUpdated(context);
+    }
+
+    private void loadBuiltinCatalogFromPack(String packPkg) {
+        try {
+            Context packCtx = context.createPackageContext(packPkg, 0);
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(packCtx.getAssets().open("catalog_runtime.json"), StandardCharsets.UTF_8))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line);
+                JSONObject root = new JSONObject(sb.toString());
+                JSONArray cats = root.getJSONArray("categories");
+                for (int i = 0; i < cats.length(); i++) {
+                    JSONObject c = cats.getJSONObject(i);
+                    categories.put(c.getString("id"), c.getString("label"));
+                }
+                JSONArray apps = root.getJSONArray("apps");
+                for (int i = 0; i < apps.length(); i++) {
+                    JSONObject a = apps.getJSONObject(i);
+                    JSONArray comps = a.getJSONArray("components");
+                    List<String> compList = new ArrayList<>();
+                    for (int j = 0; j < comps.length(); j++) compList.add(comps.getString(j));
+                    builtinItems.add(new BuiltinItem(
+                            packPkg,
+                            a.getString("name"),
+                            a.getString("drawable"),
+                            a.optString("icon_drawable", a.getString("drawable") + "_icon"),
+                            a.getString("category"),
+                            a.getString("category_label"),
+                            a.getString("color"),
+                            a.getString("tag"),
+                            compList
+                    ));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public Bitmap loadPackBitmap(String packPkg, String drawableName) {
+        String targetPkg = (packPkg != null && !packPkg.isEmpty()) ? packPkg : activePackPackage;
+        if (targetPkg == null || targetPkg.isEmpty() || drawableName == null || drawableName.isEmpty()) {
+            return null;
+        }
+        try {
+            android.content.res.Resources res = context.getPackageManager().getResourcesForApplication(targetPkg);
+            int resId = res.getIdentifier(drawableName, "drawable", targetPkg);
+            if (resId == 0) return null;
+            return BitmapFactory.decodeResource(res, resId);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Parse "builtin:<drawable>" or "builtin:<packPkg>:<drawable>" into [packPkg, drawable]. */
+    public String[] parseBuiltinSpec(String value) {
+        if (value == null || !value.startsWith("builtin:")) return null;
+        String rest = value.substring("builtin:".length());
+        int colon = rest.indexOf(':');
+        if (colon > 0 && colon < rest.length() - 1) {
+            return new String[]{rest.substring(0, colon), rest.substring(colon + 1)};
+        }
+        return new String[]{activePackPackage, rest};
+    }
+
+    public String makeBuiltinOverrideValue(BuiltinItem item) {
+        if (item == null) return null;
+        String pkg = (item.packPackage != null && !item.packPackage.isEmpty()) ? item.packPackage : activePackPackage;
+        return (pkg != null && !pkg.isEmpty())
+                ? ("builtin:" + pkg + ":" + item.drawable)
+                : ("builtin:" + item.drawable);
     }
 
     public List<BuiltinItem> getBuiltinItems() {
@@ -403,13 +582,15 @@ public final class AppStore {
         return TYPE_ICON.equals(type) ? (baseDrawable + "_icon") : baseDrawable;
     }
 
-    /** Export a built-in pack drawable into Downloads/SlateTVIcons/ when assigned to a specific app. */
+    /** Export a built-in pack drawable from the active icon pack APK into Downloads/SlateTVIcons/. */
     public boolean exportBuiltinForApp(String type, String packageName, String drawableName) {
+        return exportBuiltinForApp(type, packageName, activePackPackage, drawableName);
+    }
+
+    public boolean exportBuiltinForApp(String type, String packageName, String packPkg, String drawableName) {
         String resolved = drawableNameFor(drawableName, type);
-        int resId = context.getResources().getIdentifier(resolved, "drawable", context.getPackageName());
-        if (resId == 0) resId = context.getResources().getIdentifier(drawableName, "drawable", context.getPackageName());
-        if (resId == 0) return false;
-        Bitmap bmp = BitmapFactory.decodeResource(context.getResources(), resId);
+        Bitmap bmp = loadPackBitmap(packPkg, resolved);
+        if (bmp == null) bmp = loadPackBitmap(packPkg, drawableName);
         if (bmp == null) return false;
         String fileName = sanitizeId(packageName) + "_" + resolved + ".png";
         boolean ok = mirrorBitmapToDownloads(bmp, type, fileName);
@@ -640,12 +821,14 @@ public final class AppStore {
     public Bitmap loadOverrideBitmap(String value, String type) {
         if (value == null || value.isEmpty()) return null;
         if (value.startsWith("builtin:")) {
-            String drw = drawableNameFor(value.substring("builtin:".length()), type);
-            int resId = context.getResources().getIdentifier(drw, "drawable", context.getPackageName());
-            if (resId == 0) {
-                resId = context.getResources().getIdentifier(value.substring("builtin:".length()), "drawable", context.getPackageName());
-            }
-            if (resId != 0) return BitmapFactory.decodeResource(context.getResources(), resId);
+            String[] spec = parseBuiltinSpec(value);
+            if (spec == null) return null;
+            String packPkg = spec[0];
+            String baseDrw = spec[1];
+            String drw = drawableNameFor(baseDrw, type);
+            Bitmap bmp = loadPackBitmap(packPkg, drw);
+            if (bmp == null) bmp = loadPackBitmap(packPkg, baseDrw);
+            return bmp;
         } else if (value.startsWith("custom:")) {
             String id = value.substring("custom:".length());
             File f = getCustomFile(type, id);
@@ -657,7 +840,9 @@ public final class AppStore {
     public String describeOverride(String value) {
         if (value == null || value.isEmpty()) return "Default";
         if (value.startsWith("builtin:")) {
-            String drw = value.substring("builtin:".length());
+            String[] spec = parseBuiltinSpec(value);
+            if (spec == null) return value;
+            String drw = spec[1];
             BuiltinItem b = findBuiltin(drw);
             return b != null ? b.name + " (pack)" : drw;
         }
@@ -736,7 +921,9 @@ public final class AppStore {
                 String comp = compByPkg.containsKey(pkg) ? compByPkg.get(pkg) : (pkg + "/MainActivity");
                 String drw;
                 if (ov != null && ov.startsWith("builtin:")) {
-                    drw = ov.substring("builtin:".length());
+                    String[] spec = parseBuiltinSpec(ov);
+                    if (spec == null) continue;
+                    drw = spec[1];
                 } else if (ov != null && ov.startsWith("custom:")) {
                     drw = "custom_" + sanitizeId(ov.substring("custom:".length()));
                 } else {
@@ -787,11 +974,12 @@ public final class AppStore {
     public JSONObject exportConfigJson() {
         JSONObject root = new JSONObject();
         try {
-            root.put("format", "slate-tv-backup-v3");
+            root.put("format", "slate-tv-backup-v4");
             root.put("version", BuildConfig.VERSION_NAME);
             root.put("exportedAt", System.currentTimeMillis());
             root.put("defaultFormat", getDefaultFormat());
             root.put("lastBasicType", getLastBasicType());
+            root.put("activePackPackage", getActivePackPackage());
             root.put("googleEmail", getGoogleEmail());
             root.put("iconOverrides", new JSONObject(prefs.getString(KEY_ICON_OVERRIDES, "{}")));
             root.put("bannerOverrides", new JSONObject(prefs.getString(KEY_BANNER_OVERRIDES, "{}")));
@@ -808,12 +996,14 @@ public final class AppStore {
             SharedPreferences.Editor ed = prefs.edit();
             if (root.has("defaultFormat")) ed.putString(KEY_DEFAULT_FORMAT, root.getString("defaultFormat"));
             if (root.has("lastBasicType")) ed.putString(KEY_LAST_BASIC_TYPE, root.getString("lastBasicType"));
+            if (root.has("activePackPackage")) ed.putString(KEY_ACTIVE_PACK, root.getString("activePackPackage"));
             if (root.has("googleEmail")) ed.putString(KEY_GOOGLE_EMAIL, root.getString("googleEmail"));
             if (root.has("iconOverrides")) ed.putString(KEY_ICON_OVERRIDES, root.getJSONObject("iconOverrides").toString());
             if (root.has("bannerOverrides")) ed.putString(KEY_BANNER_OVERRIDES, root.getJSONObject("bannerOverrides").toString());
             if (root.has("disabledBasic")) ed.putString(KEY_DISABLED_BASIC, root.getJSONArray("disabledBasic").toString());
             if (root.has("customMeta")) ed.putString(KEY_CUSTOM_META, root.getJSONArray("customMeta").toString());
             ed.apply();
+            reloadCatalog();
             SlatePackProvider.notifyPackUpdated(context);
             return true;
         } catch (Exception e) {

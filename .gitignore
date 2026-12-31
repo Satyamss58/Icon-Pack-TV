@@ -1,6 +1,7 @@
 # Android / Gradle build outputs
 build/
 app/build/
+pack/build/
 .gradle/
 local.properties
 *.iml

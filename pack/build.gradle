@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.slatetv.iconpack.pack'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.slatetv.iconpack.pack'
+        minSdk 23
+        targetSdk 35
+        versionCode 9
+        versionName '4.0.0'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

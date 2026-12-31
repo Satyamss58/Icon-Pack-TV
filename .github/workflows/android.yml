@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate icon catalog and assets
+      - name: Validate icon catalog and 2-APK assets
         run: |
           pip install --quiet pillow
           python3 tools/validate.py
@@ -39,7 +39,7 @@ jobs:
             yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
 
-      - name: Build and verify both APK flavors
+      - name: Build and verify Manager + Icon Pack APKs
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_KEYSTORE_PASS: ${{ secrets.SIGNING_KEYSTORE_PASS }}

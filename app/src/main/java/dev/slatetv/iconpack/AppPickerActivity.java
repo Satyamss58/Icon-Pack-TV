@@ -57,6 +57,7 @@ public class AppPickerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (store != null) store.reloadCatalog();
         if (installedApps != null) renderApps();
     }
 
@@ -216,7 +217,11 @@ public class AppPickerActivity extends Activity {
         List<AppStore.CustomAsset> customAssets = store.getCustomAssets(mode);
         int builtinCount = store.getBuiltinItems().size();
         List<String> options = new ArrayList<>();
-        options.add("Pick from " + builtinCount + " Built-in Pack " + (AppStore.TYPE_BANNER.equals(mode) ? "Banners" : "Icons"));
+        if (builtinCount > 0) {
+            options.add("Pick from " + builtinCount + " Built-in Pack " + (AppStore.TYPE_BANNER.equals(mode) ? "Banners" : "Icons"));
+        } else {
+            options.add("No Icon Pack APK installed (use Custom/QR or install in Settings)");
+        }
         if (!customAssets.isEmpty()) {
             options.add("Pick from Uploaded Custom Images (" + customAssets.size() + ")");
         }
@@ -237,8 +242,10 @@ public class AppPickerActivity extends Activity {
                 .setTitle(app.label)
                 .setItems(options.toArray(new String[0]), (d, which) -> {
                     String choice = options.get(which);
-                    if (choice.startsWith("Pick from " + builtinCount)) {
+                    if (choice.startsWith("Pick from " + builtinCount) && builtinCount > 0) {
                         showBuiltinPicker(app);
+                    } else if (choice.startsWith("No Icon Pack APK")) {
+                        startActivity(new android.content.Intent(this, SettingsActivity.class));
                     } else if (choice.startsWith("Pick from Uploaded")) {
                         showCustomPicker(app, customAssets);
                     } else if (choice.startsWith("Scan Downloads")) {
@@ -314,8 +321,8 @@ public class AppPickerActivity extends Activity {
                 .setTitle("Choose Icon for " + targetApp.label)
                 .setItems(labels, (d, which) -> {
                     AppStore.BuiltinItem picked = items.get(which);
-                    store.setOverride(mode, targetApp.packageName, "builtin:" + picked.drawable);
-                    boolean exported = store.exportBuiltinForApp(mode, targetApp.packageName, picked.drawable);
+                    store.setOverride(mode, targetApp.packageName, store.makeBuiltinOverrideValue(picked));
+                    boolean exported = store.exportBuiltinForApp(mode, targetApp.packageName, picked.packPackage, picked.drawable);
                     store.exportCustomAppfilterToDownloads();
                     renderApps();
                     String sub = AppStore.TYPE_BANNER.equals(mode) ? "banners" : "icons";

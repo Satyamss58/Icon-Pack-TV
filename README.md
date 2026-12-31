@@ -1,45 +1,58 @@
 # Slate TV Icon Pack (Android TV / Google TV)
 
-A minimal, flat modern Android TV & Google TV icon pack shipped as **one single unified APK** (`dev.slatetv.iconpack`) — bundling **65 custom transparent icons AND 65 transparent 16:9 banners** together with zero duplicate apps.
+A minimal, flat modern Android TV & Google TV icon pack built as a **2-APK architecture**:
 
-## What's New in v3.0.0
-- **Single Unified APK (`dev.slatetv.iconpack`)**: removed the separate duplicate `.square` app! Both `16:9` Banners (`<name>.png`, `640×360`) and `1:1` Icons (`<name>_icon.png`, `512×512`) live inside one app.
-- **Clean Transparent Artwork (no boxes, no double text)**: crisp floating glyphs look clean on both Home screens **and** frosted-glass `All apps` cards.
-- **65 TV Apps** (added 13 apps spotted on real Android TVs: Xiaomi TV+, TizenTube, Nuvio, Morphe, Cx File Explorer, BrowseHere, Windows App, Play Games, StudioFeel TV, Universal Installer, Fast like a Fox, BB Racing, AndroidTVBluetooth).
-- **Zero-UI Dual-Format Launcher API**:
-  - Standard `res/xml/appfilter.xml` defaults to **16:9 Banners** for Projectivy, FLauncher, dumbtv home, Nova, and ADW.
-  - Extra static XMLs: `res/xml/appfilter_banners.xml`, `res/xml/appfilter_icons.xml`, and dual-attribute `res/xml/tv_iconpack.xml`.
-  - Exported background **`ContentProvider`**: `content://dev.slatetv.iconpack.provider/` (`/state`, `/banner/<pkg>`, `/icon/<pkg>`) + live broadcast `dev.slatetv.iconpack.ACTION_PACK_UPDATED`.
-- **Settings → Default format to pass** (**Banner** default / Icon / Both) — controls compatible smart launchers live without opening the app UI.
-- **Full v2.0.0 Suite Kept**: 3-section startup panel, individual per-app Banner/Icon swapper (mirrored to `Downloads/SlateTVIcons/`), pure-Java QR + local Wi-Fi phone uploader (`http://<TV-IP>:8765`), Google profile hook, ZIP Backup/Restore in `Downloads/`, live GitHub Releases updater, and Info screen.
+1. **Manager App (`dev.slatetv.iconpack` — visible on TV Home / app drawer)**
+   - Lightweight UI for configuring Basic Pack ON/OFF toggles, swapping individual app icons/banners, QR + Wi-Fi phone uploads, Custom Library (`Downloads/SlateTVIcons/`), Backup/Restore, Info, and separate in-app updates.
+   - Keeps all user settings, overrides, and custom uploads completely decoupled from icon pack updates.
+   - Supports discovering **multiple** installed Slate TV Icon Pack APKs dynamically via `dev.slatetv.iconpack.ICON_PACK`.
+2. **Icon Pack APK (`dev.slatetv.iconpack.pack` — hidden from TV app drawer)**
+   - Bundles the **65 custom transparent 16:9 banners** (`<name>.png`, `640×360`) and **65 transparent 1:1 icons** (`<name>_icon.png`, `512×512`) plus all launcher XMLs (`appfilter.xml`, `appfilter_banners.xml`, `appfilter_icons.xml`, `tv_iconpack.xml`, `drawable.xml`, `theme_resources.xml`).
+   - Has **no** `LAUNCHER` or `LEANBACK_LAUNCHER` activity so it never clutters the TV Home screen or app drawer.
+   - Discovered directly by TV launchers (Projectivy, FLauncher, dumbtv home, Nova, ADW) and by the Manager app.
+   - Can be updated independently whenever new icons or packs are added.
+
+## What's New in v4.0.0
+- **2-APK Split**:
+  - `slate-tv-manager-v4.0.0.apk` (`dev.slatetv.iconpack`) — visible Manager app.
+  - `slate-tv-pack-v4.0.0.apk` (`dev.slatetv.iconpack.pack`) — hidden updatable Icon Pack APK.
+- **Multi-Pack Discovery**: Manager automatically discovers any installed APK advertising `dev.slatetv.iconpack.ICON_PACK` (with a built-in **Switch Pack** button when more than one pack is installed).
+- **Separate Direct In-App Updates**:
+  - **Settings → Update**: checks, downloads, and directly launches the Android installer for the **Manager APK**.
+  - **Settings → Update icon pack**: checks, downloads, and directly launches the Android installer for the **Icon Pack APK** (works with both `v*` full releases and `pack-v*` pack-only releases).
+  - Removed GitHub browser redirect buttons from the update flow; uses explicit URI permission grants with `ACTION_INSTALL_PACKAGE` fallback for Android TV compatibility.
+- **Independent Pack-Only Releases**: Pushing a `pack-v*` tag builds and attaches only `slate-tv-pack-<tag>.apk`.
 
 ## Smart Launcher Integration (No UI Launch Needed)
-1. **Static XML**: read `res/xml/appfilter_banners.xml`, `res/xml/appfilter_icons.xml`, or `res/xml/tv_iconpack.xml` via `createPackageContext("dev.slatetv.iconpack", 0).getResources()`.
-2. **Dynamic `ContentProvider`**:
-   - Query `content://dev.slatetv.iconpack.provider/state` for JSON (`defaultFormat`, `bannerOverrides`, `iconOverrides`, and all 65 mappings).
-   - Call `openFileDescriptor()` on `content://dev.slatetv.iconpack.provider/banner/<packageName>` or `.../icon/<packageName>` to stream the exact PNG (including custom QR-uploaded images!).
+1. **Static XML (in `dev.slatetv.iconpack.pack`)**: read `res/xml/appfilter_banners.xml`, `res/xml/appfilter_icons.xml`, or `res/xml/tv_iconpack.xml` via `createPackageContext("dev.slatetv.iconpack.pack", 0).getResources()`.
+2. **Dynamic `ContentProvider` (in `dev.slatetv.iconpack`)**:
+   - Query `content://dev.slatetv.iconpack.provider/state` for JSON (`installedPacks`, `activePack`, `defaultFormat`, `bannerOverrides`, `iconOverrides`, `disabledBasic`, and active pack items).
+   - Call `openFileDescriptor()` on `content://dev.slatetv.iconpack.provider/banner/<packageName>` or `.../icon/<packageName>` to stream the exact PNG (including custom QR-uploaded images and pack APK resources).
    - Listen for broadcast `dev.slatetv.iconpack.ACTION_PACK_UPDATED` to refresh live.
 
 ## Customize & Validate Locally
 ```bash
-# Default transparent glyphs (clean on both Home & All apps glass cards)
+# Regenerate pack assets into pack/src/main/ (and branding into both app/ and pack/)
 python3 tools/generate_pack.py --style transparent
 
-# Optional card styles
-python3 tools/generate_pack.py --style slate
-python3 tools/generate_pack.py --style tinted
-
-# Validate catalog, PNG dimensions, SVGs & all XMLs
+# Validate catalog, PNG dimensions, SVGs, XMLs & 2-APK manifest contracts
 python3 tools/validate.py
 ```
 
 ## Build (GitHub Actions / Local)
-Every push to `main` runs `.github/workflows/android.yml` to validate and build the APK artifact automatically. Every `v*` tag runs `.github/workflows/release.yml` to build and attach the APK to its GitHub Release.
+Every push to `main` runs `.github/workflows/android.yml` to validate and build both APKs.
+- Push a `v*` tag (e.g. `v4.0.0`) to release **both** `slate-tv-manager-<tag>.apk` and `slate-tv-pack-<tag>.apk`.
+- Push a `pack-v*` tag (e.g. `pack-v4.1.0`) to release **only** `slate-tv-pack-<tag>.apk` when adding new icons.
 
 ```bash
 # Optional local zero-network build
-bash tools/build_apks.sh
-adb install -r dist/slate-tv-icons-debug.apk
+chmod +x tools/build_apks.sh
+bash tools/build_apks.sh                # builds both APKs
+bash tools/build_apks.sh --manager-only # builds Manager APK only
+bash tools/build_apks.sh --pack-only    # builds Icon Pack APK only
+
+adb install -r dist/slate-tv-manager-debug.apk
+adb install -r dist/slate-tv-pack-debug.apk
 ```
 
 ## License

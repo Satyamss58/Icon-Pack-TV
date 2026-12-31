@@ -67,12 +67,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (store != null) store.reloadCatalog();
         if (statsSubtitle != null) updateStats();
     }
 
     private void updateStats() {
+        int packCount = store.getInstalledPacks().size();
+        int builtinCount = store.getBuiltinItems().size();
+        String packPart = packCount == 0
+                ? "No Icon Pack installed (Settings → Update icon pack)"
+                : (packCount + (packCount == 1 ? " pack" : " packs") + " (" + builtinCount + " icons)");
         statsSubtitle.setText("v" + BuildConfig.VERSION_NAME
-                + "  •  " + store.getBuiltinItems().size() + " built-in"
+                + "  •  " + packPart
                 + "  •  " + store.getCustomAssetCount() + " custom"
                 + "  •  " + store.getTotalOverrideCount() + " assigned");
     }
@@ -141,19 +147,23 @@ public class MainActivity extends Activity {
 
         // Section 1: APPLY BASIC PACK
         body.addView(sectionHeader("1", "APPLY BASIC PACK",
-                "Single unified pack — 16:9 Banners default in appfilter.xml (plus 1:1 Icons bundled)"));
+                "Loaded from installed Icon Pack APK(s) — hidden from TV drawer, updated separately"));
 
         LinearLayout row1 = twoColRow();
         View firstBtn = optionCard(
                 "BANNER",
-                "16:9 Transparent Banners  •  " + store.getBuiltinItems().size() + " apps",
+                store.getInstalledPacks().isEmpty()
+                        ? "Install Icon Pack APK in Settings → Update icon pack"
+                        : ("16:9 Transparent Banners  •  " + store.getBuiltinItems().size() + " apps"),
                 "#818CF8",
                 R.drawable.ic_banner_wide,
                 v -> openBasicPack(AppStore.TYPE_BANNER)
         );
         View iconBasicBtn = optionCard(
                 "ICON",
-                "1:1 Transparent Icons  •  " + store.getBuiltinItems().size() + " apps",
+                store.getInstalledPacks().isEmpty()
+                        ? "Install Icon Pack APK in Settings → Update icon pack"
+                        : ("1:1 Transparent Icons  •  " + store.getBuiltinItems().size() + " apps"),
                 "#38BDF8",
                 R.drawable.ic_grid_square,
                 v -> openBasicPack(AppStore.TYPE_ICON)

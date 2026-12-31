@@ -20,6 +20,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="dev.slatetv.iconpack.pack" />
         <package android:name="com.spocky.projengmenu" />
         <package android:name="me.efesser.flauncher" />
         <package android:name="com.wolf.google.lm" />
@@ -27,6 +28,9 @@
         <package android:name="org.adw.launcher" />
         <package android:name="tv.dumbtv.home" />
         <package android:name="com.klevico.monet" />
+        <intent>
+            <action android:name="dev.slatetv.iconpack.ICON_PACK" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
@@ -55,17 +59,17 @@
 
         <!-- Discovery metadata for smart/dual-format TV launchers -->
         <meta-data
+            android:name="dev.slatetv.iconpack.ROLE"
+            android:value="manager" />
+        <meta-data
+            android:name="dev.slatetv.iconpack.DEFAULT_PACK"
+            android:value="dev.slatetv.iconpack.pack" />
+        <meta-data
             android:name="dev.slatetv.iconpack.DUAL_FORMAT"
             android:value="true" />
         <meta-data
             android:name="dev.slatetv.iconpack.PROVIDER_URI"
             android:value="content://dev.slatetv.iconpack.provider/state" />
-        <meta-data
-            android:name="dev.slatetv.iconpack.XML_BANNERS"
-            android:value="appfilter_banners" />
-        <meta-data
-            android:name="dev.slatetv.iconpack.XML_ICONS"
-            android:value="appfilter_icons" />
 
         <activity
             android:name="dev.slatetv.iconpack.MainActivity"
@@ -77,27 +81,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="org.adw.launcher.THEMES" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="com.novalauncher.THEME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="com.anddoes.launcher.THEME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="com.gau.go.launcherex.theme" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="dev.slatetv.iconpack.DUAL_PACK" />
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

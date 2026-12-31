@@ -4,10 +4,11 @@ on:
   push:
     tags:
       - "v*"
+      - "pack-v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing Git tag to build and attach APKs to (e.g. v3.0.0)"
+        description: "Existing Git tag to build and attach APKs to (e.g. v4.0.0 or pack-v4.1.0)"
         required: true
         type: string
 
@@ -24,6 +25,11 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [[ "$TAG" == pack-v* ]]; then
+            echo "mode=pack-only" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=both" >> "$GITHUB_OUTPUT"
+          fi
           echo "Building release APK(s) for tag: $TAG"
 
       - name: Checkout target tag
@@ -52,17 +58,22 @@ jobs:
           SIGNING_KEY_PASS: ${{ secrets.SIGNING_KEY_PASS }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
+          MODE="${{ steps.meta.outputs.mode }}"
           chmod +x tools/build_apks.sh
-          bash tools/build_apks.sh
+          if [ "$MODE" = "pack-only" ]; then
+            bash tools/build_apks.sh --pack-only
+          else
+            bash tools/build_apks.sh
+          fi
           mkdir -p release_assets
+          if [ -f dist/slate-tv-manager-debug.apk ]; then
+            cp dist/slate-tv-manager-debug.apk "release_assets/slate-tv-manager-${TAG}.apk"
+          fi
+          if [ -f dist/slate-tv-pack-debug.apk ]; then
+            cp dist/slate-tv-pack-debug.apk "release_assets/slate-tv-pack-${TAG}.apk"
+          fi
           if [ -f dist/slate-tv-icons-debug.apk ]; then
             cp dist/slate-tv-icons-debug.apk "release_assets/slate-tv-icons-${TAG}.apk"
-          fi
-          if [ -f dist/slate-tv-icons-banners-debug.apk ]; then
-            cp dist/slate-tv-icons-banners-debug.apk "release_assets/slate-tv-icons-banners-${TAG}.apk"
-          fi
-          if [ -f dist/slate-tv-icons-square-debug.apk ]; then
-            cp dist/slate-tv-icons-square-debug.apk "release_assets/slate-tv-icons-square-${TAG}.apk"
           fi
           ls -lh release_assets/
 
