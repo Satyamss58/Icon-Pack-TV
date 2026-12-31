@@ -1,0 +1,72 @@
+name: Build & Attach Release APKs
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Git tag to build and attach APKs to (e.g. v1.0.0 or v2.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Determine release tag
+        id: meta
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building APKs for tag: $TAG"
+
+      - name: Checkout target tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Ensure Android SDK 35 & build-tools 35.0.0
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ ! -d "$SDK/build-tools/35.0.0" ] || [ ! -f "$SDK/platforms/android-35/android.jar" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+
+      - name: Build and verify both APK flavors
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          chmod +x tools/build_apks.sh
+          bash tools/build_apks.sh
+          cp dist/slate-tv-icons-banners-debug.apk "dist/slate-tv-icons-banners-${TAG}.apk"
+          cp dist/slate-tv-icons-square-debug.apk "dist/slate-tv-icons-square-${TAG}.apk"
+
+      - name: Upload APKs to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "dist/slate-tv-icons-banners-${TAG}.apk" \
+              "dist/slate-tv-icons-square-${TAG}.apk" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              --verify-tag \
+              --title "Slate TV Icon Pack $TAG" \
+              --generate-notes \
+              "dist/slate-tv-icons-banners-${TAG}.apk" \
+              "dist/slate-tv-icons-square-${TAG}.apk"
+          fi
